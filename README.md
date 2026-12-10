@@ -2,7 +2,9 @@
 
 ماشین‌حساب سبک و شخصی برای قیمت خرید و فروش طلا، با نرخ زنده از ArzDigital و tgju. بدون فریم‌ورک و بدون بیلد؛ روی Vercel اجرا می‌شود.
 
-![نمای برنامه](screenshots/app.jpeg)
+<p align="center">
+  <img src="screenshots/app.jpeg" alt="نمای برنامه" width="200">
+</p>
 
 ## چه چیزی حساب می‌کند
 
