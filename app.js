@@ -204,7 +204,7 @@
     var checked = net.at ? clock.format(new Date(net.at)) : '';
     if (online) {
       if (net.status === 'loading' && !net.price) setHint('در حال دریافت قیمت از tgju.org…');
-      else if (net.price && net.status === 'ok') setHint('نرخ tgju ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
+      else if (net.price && net.status === 'ok') setHint('نرخ ' + (net.source || 'tgju') + ' ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
       else if (net.price) setHint('نرخ ذخیره‌شده ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
       else if (net.status === 'error') setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
       else setHint('در حال دریافت قیمت…');
@@ -309,6 +309,7 @@
           if (!data || !data.ok || !(Number(data.toman) > 0)) throw new Error('bad payload');
           net.price = Number(data.toman);
           net.time = data.time || '';
+          net.source = data.source || '';
           net.status = 'ok';
           net.at = Date.now();
         })
