@@ -19,8 +19,11 @@
 
   var HAS_WAGE = { new: true, used: false, melted: false };
 
-  var STORE = 'goldcalc.v1';
-  var DEFAULTS = { type: 'new', weight: '1', karat: '18', wage: '15', profit: '7', tax: '10', mode: 'online', manual: '' };
+  var STORE = 'goldcalc.v2';
+  var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
+  /* اعداد نمونه: خاکستری داخل فیلدها و درصدی که تا وقتی فیلد خالی است اعمال می‌شود.
+     وزن نمونه اعمال نمی‌شود؛ تا وزن وارد نشود، محاسبه‌ای انجام نمی‌شود. */
+  var SAMPLE = { wage: '15', profit: '7', tax: '10' };
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -35,6 +38,11 @@
   function num(value) {
     var n = parseFloat(toLatin(value).replace(/[^\d.]/g, ''));
     return isFinite(n) ? n : 0;
+  }
+
+  /* فیلد خالی یعنی «عدد نمونه»؛ عدد صفرِ واردشده یعنی واقعاً صفر */
+  function pctOf(value, sample) {
+    return toLatin(value).trim() === '' ? num(sample) : num(value);
   }
 
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
@@ -118,9 +126,9 @@
     var weight = num(S.weight);
     var value = weight * perGram;
     var priced = HAS_WAGE[S.type];          /* اجرت فقط برای طلای نو */
-    var pct = priced ? num(S.wage) : 0;
-    var profitPct = num(S.profit);
-    var taxPct = num(S.tax);
+    var pct = priced ? pctOf(S.wage, SAMPLE.wage) : 0;
+    var profitPct = pctOf(S.profit, SAMPLE.profit);
+    var taxPct = pctOf(S.tax, SAMPLE.tax);
 
     var wageAmt = value * pct / 100;
     var profitAmt = (value + wageAmt) * profitPct / 100;
@@ -326,23 +334,20 @@
     return pending;
   }
 
-  /* با لمس فیلد، عدد پاک می‌شود تا راحت تایپ کنی؛
-     اگر خالی رهایش کنی، مقدار قبلی برمی‌گردد تا محاسبه خراب نشود */
+  /* با لمس فیلد، عدد پاک می‌شود تا راحت تایپ کنی؛ مقدار ذخیره‌شده دست‌نخورده
+     می‌ماند، و اگر فیلد را خالی رها کنی، همان مقدار قبلی برمی‌گردد */
   function clearOnFocus(input, key) {
     var previous = '';
     input.addEventListener('focus', function () {
       previous = input.value;
       input.value = '';
-      S[key] = '';
-      paint();
     });
     input.addEventListener('blur', function () {
-      if (!input.value.trim()) {
-        input.value = previous;
-        S[key] = previous;
-        paint();
-        save();
-      }
+      if (input.value.trim()) return;
+      input.value = previous;
+      S[key] = previous;
+      paint();
+      save();
     });
   }
 
@@ -428,10 +433,13 @@
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && S.mode === 'online' && Date.now() - net.at > 45000) {
-      loadOnline(true, false);
-    }
+    if (document.visibilityState === 'hidden') save();
+    else if (S.mode === 'online' && Date.now() - net.at > 45000) loadOnline(true, false);
   });
+
+  /* آخرین ورودی‌ها هنگام بستن یا ترک صفحه هم ذخیره می‌شوند */
+  window.addEventListener('pagehide', save);
+  window.addEventListener('beforeunload', save);
 
   /* بروزرسانی خودکار: هر ۹۰ ثانیه، بی‌صدا و بدون چرخش آیکون */
   setInterval(function () {
