@@ -45,6 +45,33 @@
   function tomans(n) { return money.format(Math.round(n)); }
   function $id(id) { return document.getElementById(id); }
 
+  /* جداکننده هزارگان هم‌زمان با تایپ و پاک‌کردن، بدون پریدن نشانگر */
+  function groupLive(input) {
+    var before = input.value;
+    var caret = input.selectionStart;
+    var from = caret == null ? before.length : caret;
+    var digitsBefore = (toLatin(before.slice(0, from)).match(/\d/g) || []).length;
+
+    var digits = toLatin(before).replace(/\D/g, '');
+    var next = digits ? grouped.format(Number(digits)) : '';
+    if (next === before) return;
+
+    input.value = next;
+
+    var pos = 0;
+    if (digitsBefore > 0) {
+      var seen = 0;
+      while (pos < next.length) {
+        if (/\d/.test(next.charAt(pos))) {
+          seen++;
+          if (seen === digitsBefore) { pos++; break; }
+        }
+        pos++;
+      }
+    }
+    try { input.setSelectionRange(pos, pos); } catch (e) {}
+  }
+
   /* ── وضعیت ─────────────────────────────────────────────── */
 
   function readSaved() {
@@ -349,6 +376,7 @@
 
   el.price.addEventListener('input', function () {
     if (S.mode !== 'manual') return;
+    groupLive(el.price);
     S.manual = el.price.value;
     paint(); save();
   });
