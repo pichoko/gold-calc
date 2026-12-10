@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="محاسبه‌گر طلا">
 <link rel="preload" href="fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 
@@ -88,10 +90,18 @@
     <div class="field">
       <div class="prow">
         <div class="lbl">قیمت هر گرم <em>۱۸ عیار · تومان</em></div>
-        <div class="mini" id="segMode" data-thumb>
-          <span class="seg-thumb"></span>
-          <button type="button" data-mode="online">آنلاین</button>
-          <button type="button" data-mode="manual">دستی</button>
+        <div class="prow-controls">
+          <div class="mini" id="segMode" data-thumb>
+            <span class="seg-thumb"></span>
+            <button type="button" data-mode="online">آنلاین</button>
+            <button type="button" data-mode="manual">دستی</button>
+          </div>
+          <button type="button" class="refresh" id="refresh" aria-label="بروزرسانی قیمت طلا" title="بروزرسانی قیمت">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M20 4.6V9h-4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
       </div>
       <div class="box">

@@ -52,7 +52,7 @@
   if (S.karat == null) S.karat = '18';
 
   /* داده‌های شبکه، ذخیره نمی‌شوند */
-  var net = { price: 0, time: '', status: 'idle', at: 0 };
+  var net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
   /* اگر حالت آنلاین خودبه‌خود به دستی برگردد، این پرچم روشن می‌شود تا
      انتخاب کاربر در حافظه ذخیره نشود و بار بعد دوباره آنلاین امتحان شود */
   var modeAuto = false;
@@ -65,7 +65,7 @@
     hint: $id('hint'), karatHint: $id('karatHint'),
     sell: $id('sell'), value: $id('value'), buy: $id('buy'),
     diff: $id('diff'), diffLbl: $id('diffLbl'), diffVal: $id('diffVal'),
-    rate: $id('rate'), rateVal: $id('rateVal')
+    rate: $id('rate'), rateVal: $id('rateVal'), refresh: $id('refresh')
   };
 
   /* ── محاسبه ────────────────────────────────────────────── */
@@ -181,6 +181,11 @@
       el.diffVal.textContent = '۰ تومان';
     }
 
+    /* دکمه بروزرسانی */
+    el.refresh.hidden = !(online || net.status === 'error');
+    el.refresh.classList.toggle('is-busy', net.busy);
+    el.refresh.disabled = net.busy;
+
     /* نرخ زنده در هدر */
     el.rate.hidden = !(net.price > 0);
     if (net.price > 0) {
@@ -207,10 +212,12 @@
     if (!force && net.price && Date.now() - net.at < 45000) return Promise.resolve();
 
     if (!net.price) net.status = 'loading';
+    net.busy = true;
     paint();
 
     var settle = function () {
       pending = null;
+      net.busy = false;
       paint();
       save();
     };
@@ -270,6 +277,14 @@
     S.mode = mode;
     if (mode === 'online' && !net.price) loadOnline(false);
     paint(); save();
+  });
+
+  el.refresh.addEventListener('click', function () {
+    if (S.mode !== 'online' && net.status === 'error') {
+      S.mode = 'online';
+      modeAuto = false;
+    }
+    loadOnline(true);
   });
 
   el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); save(); });
