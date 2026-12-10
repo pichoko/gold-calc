@@ -19,7 +19,6 @@
 
   var HAS_WAGE = { new: true, used: false, melted: false };
 
-  var STORE = 'goldcalc.v2';
   var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
   /* اعداد نمونه: خاکستری داخل فیلدها و درصدی که تا وقتی فیلد خالی است اعمال می‌شود.
      وزن نمونه اعمال نمی‌شود؛ تا وزن وارد نشود، محاسبه‌ای انجام نمی‌شود. */
@@ -82,24 +81,14 @@
 
   /* ── وضعیت ─────────────────────────────────────────────── */
 
-  function readSaved() {
-    try {
-      var raw = localStorage.getItem(STORE);
-      var data = raw ? JSON.parse(raw) : null;
-      return data && typeof data === 'object' ? data : {};
-    } catch (e) { return {}; }
-  }
-
-  var S = Object.assign({}, DEFAULTS, readSaved());
+  /* هیچ‌چیز ذخیره نمی‌شود؛ هر بار که برنامه باز شود از همین پیش‌فرض‌ها شروع می‌شود */
+  var S = Object.assign({}, DEFAULTS);
   if (!(S.type in HAS_WAGE)) S.type = 'new';
   if (S.mode !== 'manual') S.mode = 'online';
   if (S.karat == null) S.karat = '18';
 
-  /* داده‌های شبکه، ذخیره نمی‌شوند */
+  /* قیمت شبکه و ورودی‌ها فقط در حافظه‌ی همین صفحه می‌مانند */
   var net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
-  /* اگر حالت آنلاین خودبه‌خود به دستی برگردد، این پرچم روشن می‌شود تا
-     انتخاب کاربر در حافظه ذخیره نشود و بار بعد دوباره آنلاین امتحان شود */
-  var modeAuto = false;
   /* پیام کوتاه بعد از بروزرسانی دستی */
   var notice = { text: '', until: 0, timer: 0 };
 
@@ -271,15 +260,6 @@
     }
   }
 
-  function save() {
-    try {
-      localStorage.setItem(STORE, JSON.stringify({
-        type: S.type, weight: S.weight, karat: S.karat,
-        wage: S.wage, profit: S.profit, tax: S.tax, mode: modeAuto ? 'online' : S.mode, manual: S.manual
-      }));
-    } catch (e) {}
-  }
-
   /* ── دریافت قیمت آنلاین ────────────────────────────────── */
 
   var pending = null;
@@ -297,7 +277,6 @@
       pending = null;
       net.busy = false;
       paint();
-      save();
     };
 
     pending = new Promise(function (resolve) {
@@ -323,7 +302,7 @@
         })
         .catch(function () {
           net.status = 'error';
-          if (!net.price && S.mode === 'online') { S.mode = 'manual'; modeAuto = true; }
+          if (!net.price && S.mode === 'online') S.mode = 'manual';
         })
         .then(function () {
           clearTimeout(timer);
@@ -334,7 +313,7 @@
     return pending;
   }
 
-  /* با لمس فیلد، عدد پاک می‌شود تا راحت تایپ کنی؛ مقدار ذخیره‌شده دست‌نخورده
+  /* با لمس فیلد، عدد پاک می‌شود تا راحت تایپ کنی؛ مقدار قبلی دست‌نخورده
      می‌ماند، و اگر فیلد را خالی رها کنی، همان مقدار قبلی برمی‌گردد */
   function clearOnFocus(input, key) {
     var previous = '';
@@ -347,7 +326,6 @@
       input.value = previous;
       S[key] = previous;
       paint();
-      save();
     });
   }
 
@@ -357,7 +335,7 @@
     var btn = e.target.closest('[data-type]');
     if (!btn) return;
     S.type = btn.getAttribute('data-type');
-    paint(); save();
+    paint();
   });
 
   el.segMode.addEventListener('click', function (e) {
@@ -370,17 +348,13 @@
     if (mode === 'manual' && net.price > 0) {
       S.manual = grouped.format(net.price);
     }
-    modeAuto = false;
     S.mode = mode;
     if (mode === 'online' && !net.price) loadOnline(false);
-    paint(); save();
+    paint();
   });
 
   el.refresh.addEventListener('click', function () {
-    if (S.mode !== 'online' && net.status === 'error') {
-      S.mode = 'online';
-      modeAuto = false;
-    }
+    if (S.mode !== 'online' && net.status === 'error') S.mode = 'online';
     var p = loadOnline(true, true);
     if (p && p.then) {
       p.then(function () {
@@ -395,30 +369,30 @@
     }
   });
 
-  el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); save(); });
-  el.wage.addEventListener('input', function () { S.wage = el.wage.value; paint(); save(); });
-  el.profit.addEventListener('input', function () { S.profit = el.profit.value; paint(); save(); });
-  el.tax.addEventListener('input', function () { S.tax = el.tax.value; paint(); save(); });
+  el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); });
+  el.wage.addEventListener('input', function () { S.wage = el.wage.value; paint(); });
+  el.profit.addEventListener('input', function () { S.profit = el.profit.value; paint(); });
+  el.tax.addEventListener('input', function () { S.tax = el.tax.value; paint(); });
 
   clearOnFocus(el.weight, 'weight');
   clearOnFocus(el.wage, 'wage');
   clearOnFocus(el.profit, 'profit');
   clearOnFocus(el.tax, 'tax');
 
-  el.karat.addEventListener('change', function () { S.karat = el.karat.value; paint(); save(); });
+  el.karat.addEventListener('change', function () { S.karat = el.karat.value; paint(); });
 
   el.price.addEventListener('input', function () {
     if (S.mode !== 'manual') return;
     groupLive(el.price);
     S.manual = el.price.value;
-    paint(); save();
+    paint();
   });
 
   el.price.addEventListener('blur', function () {
     if (S.mode !== 'manual') return;
     var v = num(el.price.value);
     S.manual = v > 0 ? grouped.format(v) : '';
-    paint(); save();
+    paint();
   });
 
   document.addEventListener('keydown', function (e) {
@@ -433,13 +407,10 @@
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') save();
-    else if (S.mode === 'online' && Date.now() - net.at > 45000) loadOnline(true, false);
+    if (document.visibilityState === 'visible' && S.mode === 'online' && Date.now() - net.at > 45000) {
+      loadOnline(true, false);
+    }
   });
-
-  /* آخرین ورودی‌ها هنگام بستن یا ترک صفحه هم ذخیره می‌شوند */
-  window.addEventListener('pagehide', save);
-  window.addEventListener('beforeunload', save);
 
   /* بروزرسانی خودکار: هر ۹۰ ثانیه، بی‌صدا و بدون چرخش آیکون */
   setInterval(function () {
