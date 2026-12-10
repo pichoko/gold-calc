@@ -211,7 +211,7 @@
     } else if (net.status === 'error' && !net.price) {
       setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
     } else {
-      setHint('قیمت دستی · هر گرم ۱۸ عیار');
+      setHint('قیمت دستی');
     }
 
     if (notice.until > Date.now() && notice.text) setHint(notice.text);
