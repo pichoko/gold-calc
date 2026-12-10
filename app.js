@@ -3,11 +3,23 @@
   'use strict';
 
   /* ── واژه‌نامه ─────────────────────────────────────────────
-     قیمت فروش به مشتری = ارزش طلا + اجرت
-     ارزش طلا           = وزن × قیمت هر گرم همان عیار
-     قیمت خرید از مشتری = وزن × قیمت هر گرم (بدون اجرت، بدون سود، بدون مالیات)
-     دست دوم و آب‌شده اجرت ندارند.
+     همان فرمولی که طلافروشی‌ها استفاده می‌کنند:
+       ارزش طلا       = وزن × قیمت هر گرم همان عیار
+       اجرت           = ارزش طلا × درصد اجرت     ← فقط طلای نو
+       سود فروشنده    = (ارزش طلا + اجرت) × ۷٪
+       مالیات         = (اجرت + سود) × ۱۰٪       ← روی خود طلا مالیات نیست
+       قیمت فروش      = ارزش طلا + اجرت + سود + مالیات
+
+     قیمت خرید از شما (فروش طلا به طلافروشی):
+       وزن × قیمت هر گرم — بدون اجرت، بدون سود، بدون مالیات
+
+     دست دوم و آب‌شده اجرت ندارند (صفر) ولی سود و مالیات دارند.
+     هر درصدی که صفر باشد سهمش صفر می‌شود و به جمع اضافه نمی‌شود.
   ───────────────────────────────────────────────────────── */
+
+  /* نرخ‌های عرف بازار؛ برای تغییر، فقط همین دو عدد */
+  var PROFIT_PCT = 7;   // درصد سود فروشنده
+  var TAX_PCT = 10;     // مالیات بر ارزش افزوده، فقط روی اجرت + سود
 
   var HAS_WAGE = { new: true, used: false, melted: false };
 
@@ -62,6 +74,8 @@
     weight: $id('weight'), karat: $id('karat'), wage: $id('wage'), price: $id('price'),
     wageField: $id('wageField'),
     wageRow: $id('wageRow'), wageLbl: $id('wageLbl'), wageAmt: $id('wageAmt'),
+    profitRow: $id('profitRow'), profitLbl: $id('profitLbl'), profitAmt: $id('profitAmt'),
+    taxRow: $id('taxRow'), taxLbl: $id('taxLbl'), taxAmt: $id('taxAmt'),
     hint: $id('hint'), karatHint: $id('karatHint'),
     sell: $id('sell'), value: $id('value'), buy: $id('buy'),
     diff: $id('diff'), diffLbl: $id('diffLbl'), diffVal: $id('diffVal'),
@@ -76,12 +90,17 @@
     var perGram = base * karat / 18;
     var weight = num(S.weight);
     var value = weight * perGram;
-    var pct = HAS_WAGE[S.type] ? num(S.wage) : 0;
+    var priced = HAS_WAGE[S.type];          /* اجرت فقط برای طلای نو */
+    var pct = priced ? num(S.wage) : 0;
+
     var wageAmt = value * pct / 100;
+    var profitAmt = (value + wageAmt) * PROFIT_PCT / 100;
+    var taxAmt = (wageAmt + profitAmt) * TAX_PCT / 100;
 
     return {
       karat: karat, perGram: perGram, weight: weight, value: value, pct: pct,
-      wageAmt: wageAmt, sell: value + wageAmt, buy: value,
+      wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
+      sell: value + wageAmt + profitAmt + taxAmt, buy: value,
       ready: weight > 0 && perGram > 0
     };
   }
@@ -126,9 +145,11 @@
     });
     placeThumbs();
 
-    /* اجرت فقط برای طلای نو */
+    /* اجرت فقط برای طلای نو؛ سود و مالیات همیشه */
     el.wageField.hidden = !hasWage;
     el.wageRow.hidden = !hasWage;
+    el.profitRow.hidden = false;
+    el.taxRow.hidden = false;
 
     /* فیلد قیمت */
     el.price.readOnly = online;
@@ -164,6 +185,10 @@
     el.value.textContent = c.ready ? tomans(c.value) : '—';
     el.wageLbl.textContent = hasWage ? 'اجرت (' + pctFmt.format(c.pct) + '٪)' : 'اجرت';
     el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
+    el.profitLbl.textContent = 'سود فروشنده (' + pctFmt.format(PROFIT_PCT) + '٪)';
+    el.profitAmt.textContent = c.ready ? tomans(c.profitAmt) : '—';
+    el.taxLbl.textContent = 'مالیات ارزش افزوده (' + pctFmt.format(TAX_PCT) + '٪)';
+    el.taxAmt.textContent = c.ready ? tomans(c.taxAmt) : '—';
     el.buy.textContent = c.ready ? tomans(c.buy) : '—';
 
     var diffAmt = c.sell - c.buy;
