@@ -69,7 +69,10 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  res.setHeader('cache-control', 'public, s-maxage=60, stale-while-revalidate=300');
+  /* ?fresh=1 یعنی دکمه‌ی بروزرسانی: کش CDN دور زده شود و قیمت تازه بیاید */
+  const fresh = Boolean(req.query && String(req.query.fresh) === '1');
+
+  res.setHeader('cache-control', fresh ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300');
   res.status(200).json({
     ok: true,
     toman: Math.round(quote.rial / 10),

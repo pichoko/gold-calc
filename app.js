@@ -5,9 +5,9 @@
   /* ── واژه‌نامه ─────────────────────────────────────────────
      همان فرمولی که طلافروشی‌ها استفاده می‌کنند:
        ارزش طلا       = وزن × قیمت هر گرم همان عیار
-       اجرت           = ارزش طلا × درصد اجرت     ← فقط طلای نو
-       سود فروشنده    = (ارزش طلا + اجرت) × ۷٪
-       مالیات         = (اجرت + سود) × ۱۰٪       ← روی خود طلا مالیات نیست
+       اجرت           = ارزش طلا × درصد اجرت          ← فقط طلای نو
+       سود فروشنده    = (ارزش طلا + اجرت) × درصد سود
+       مالیات         = (اجرت + سود) × درصد مالیات    ← روی خود طلا مالیات نیست
        قیمت فروش      = ارزش طلا + اجرت + سود + مالیات
 
      قیمت خرید از شما (فروش طلا به طلافروشی):
@@ -17,14 +17,10 @@
      هر درصدی که صفر باشد سهمش صفر می‌شود و به جمع اضافه نمی‌شود.
   ───────────────────────────────────────────────────────── */
 
-  /* نرخ‌های عرف بازار؛ برای تغییر، فقط همین دو عدد */
-  var PROFIT_PCT = 7;   // درصد سود فروشنده
-  var TAX_PCT = 10;     // مالیات بر ارزش افزوده، فقط روی اجرت + سود
-
   var HAS_WAGE = { new: true, used: false, melted: false };
 
   var STORE = 'goldcalc.v1';
-  var DEFAULTS = { type: 'new', weight: '1', karat: '18', wage: '15', mode: 'online', manual: '' };
+  var DEFAULTS = { type: 'new', weight: '1', karat: '18', wage: '15', profit: '7', tax: '10', mode: 'online', manual: '' };
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -68,10 +64,13 @@
   /* اگر حالت آنلاین خودبه‌خود به دستی برگردد، این پرچم روشن می‌شود تا
      انتخاب کاربر در حافظه ذخیره نشود و بار بعد دوباره آنلاین امتحان شود */
   var modeAuto = false;
+  /* پیام کوتاه بعد از بروزرسانی دستی */
+  var notice = { text: '', until: 0, timer: 0 };
 
   var el = {
     segType: $id('segType'), segMode: $id('segMode'),
     weight: $id('weight'), karat: $id('karat'), wage: $id('wage'), price: $id('price'),
+    profit: $id('profit'), tax: $id('tax'),
     wageField: $id('wageField'),
     wageRow: $id('wageRow'), wageLbl: $id('wageLbl'), wageAmt: $id('wageAmt'),
     profitRow: $id('profitRow'), profitLbl: $id('profitLbl'), profitAmt: $id('profitAmt'),
@@ -92,13 +91,16 @@
     var value = weight * perGram;
     var priced = HAS_WAGE[S.type];          /* اجرت فقط برای طلای نو */
     var pct = priced ? num(S.wage) : 0;
+    var profitPct = num(S.profit);
+    var taxPct = num(S.tax);
 
     var wageAmt = value * pct / 100;
-    var profitAmt = (value + wageAmt) * PROFIT_PCT / 100;
-    var taxAmt = (wageAmt + profitAmt) * TAX_PCT / 100;
+    var profitAmt = (value + wageAmt) * profitPct / 100;
+    var taxAmt = (wageAmt + profitAmt) * taxPct / 100;
 
     return {
       karat: karat, perGram: perGram, weight: weight, value: value, pct: pct,
+      profitPct: profitPct, taxPct: taxPct,
       wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
       sell: value + wageAmt + profitAmt + taxAmt, buy: value,
       ready: weight > 0 && perGram > 0
@@ -129,6 +131,17 @@
   function setHint(text, isError) {
     el.hint.textContent = text;
     el.hint.classList.toggle('is-err', !!isError);
+  }
+
+  function flash(text, ms) {
+    notice.text = text;
+    notice.until = Date.now() + ms;
+    clearTimeout(notice.timer);
+    notice.timer = setTimeout(function () {
+      notice.until = 0;
+      paint();
+    }, ms + 60);
+    paint();
   }
 
   function paint() {
@@ -172,6 +185,8 @@
       setHint('قیمت دستی · هر گرم ۱۸ عیار');
     }
 
+    if (notice.until > Date.now() && notice.text) setHint(notice.text);
+
     /* قیمت هر گرم برای عیار انتخاب‌شده */
     if (c.karat !== 18 && c.perGram > 0) {
       el.karatHint.hidden = false;
@@ -185,9 +200,9 @@
     el.value.textContent = c.ready ? tomans(c.value) : '—';
     el.wageLbl.textContent = hasWage ? 'اجرت (' + pctFmt.format(c.pct) + '٪)' : 'اجرت';
     el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
-    el.profitLbl.textContent = 'سود فروشنده (' + pctFmt.format(PROFIT_PCT) + '٪)';
+    el.profitLbl.textContent = 'سود فروشنده (' + pctFmt.format(c.profitPct) + '٪)';
     el.profitAmt.textContent = c.ready ? tomans(c.profitAmt) : '—';
-    el.taxLbl.textContent = 'مالیات ارزش افزوده (' + pctFmt.format(TAX_PCT) + '٪)';
+    el.taxLbl.textContent = 'مالیات ارزش افزوده (' + pctFmt.format(c.taxPct) + '٪)';
     el.taxAmt.textContent = c.ready ? tomans(c.taxAmt) : '—';
     el.buy.textContent = c.ready ? tomans(c.buy) : '—';
 
@@ -223,7 +238,7 @@
     try {
       localStorage.setItem(STORE, JSON.stringify({
         type: S.type, weight: S.weight, karat: S.karat,
-        wage: S.wage, mode: modeAuto ? 'online' : S.mode, manual: S.manual
+        wage: S.wage, profit: S.profit, tax: S.tax, mode: modeAuto ? 'online' : S.mode, manual: S.manual
       }));
     } catch (e) {}
   }
@@ -251,7 +266,7 @@
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
 
-      fetch('api/gold', {
+      fetch('api/gold' + (force ? '?fresh=1' : ''), {
         cache: 'no-store',
         headers: { accept: 'application/json' },
         signal: ctrl ? ctrl.signal : undefined
@@ -309,11 +324,24 @@
       S.mode = 'online';
       modeAuto = false;
     }
-    loadOnline(true);
+    var p = loadOnline(true);
+    if (p && p.then) {
+      p.then(function () {
+        if (net.status === 'ok') {
+          el.refresh.classList.add('is-done');
+          setTimeout(function () { el.refresh.classList.remove('is-done'); }, 1500);
+          flash('بروزرسانی شد · ساعت ' + (net.time || '—'), 2600);
+        } else {
+          flash('بروزرسانی ناموفق بود — دوباره بزنید', 2600);
+        }
+      });
+    }
   });
 
   el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); save(); });
   el.wage.addEventListener('input', function () { S.wage = el.wage.value; paint(); save(); });
+  el.profit.addEventListener('input', function () { S.profit = el.profit.value; paint(); save(); });
+  el.tax.addEventListener('input', function () { S.tax = el.tax.value; paint(); save(); });
   el.karat.addEventListener('change', function () { S.karat = el.karat.value; paint(); save(); });
 
   el.price.addEventListener('input', function () {
@@ -355,6 +383,8 @@
   if (!el.karat.querySelector('option[value="' + S.karat + '"]')) S.karat = '18';
   el.weight.value = S.weight;
   el.wage.value = S.wage;
+  el.profit.value = S.profit;
+  el.tax.value = S.tax;
   el.karat.value = S.karat;
 
   paint();
