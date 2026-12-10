@@ -40,6 +40,7 @@
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
   var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
   var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  var clock = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
   function tomans(n) { return money.format(Math.round(n)); }
   function $id(id) { return document.getElementById(id); }
@@ -172,11 +173,12 @@
         : (num(S.manual) > 0 ? grouped.format(num(S.manual)) : '');
     }
 
-    /* پیام منبع قیمت */
+    /* پیام منبع قیمت — «نرخ» ساعت خود tgju است، «بررسی» ساعت همین دستگاه */
+    var checked = net.at ? clock.format(new Date(net.at)) : '';
     if (online) {
       if (net.status === 'loading' && !net.price) setHint('در حال دریافت قیمت از tgju.org…');
-      else if (net.price && net.status === 'ok') setHint('منبع: tgju.org' + (net.time ? ' · ساعت ' + net.time : ''));
-      else if (net.price) setHint('منبع: tgju.org · آخرین قیمت دریافتی');
+      else if (net.price && net.status === 'ok') setHint('نرخ tgju ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
+      else if (net.price) setHint('نرخ ذخیره‌شده ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
       else if (net.status === 'error') setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
       else setHint('در حال دریافت قیمت…');
     } else if (net.status === 'error' && !net.price) {
@@ -247,12 +249,13 @@
 
   var pending = null;
 
-  function loadOnline(force) {
+  function loadOnline(force, manual) {
     if (pending) return pending;
     if (!force && net.price && Date.now() - net.at < 45000) return Promise.resolve();
 
     if (!net.price) net.status = 'loading';
-    net.busy = true;
+    /* فقط بروزرسانی دستی (و اولین بارگذاری) آیکون را می‌چرخاند */
+    net.busy = !!manual || !net.price;
     paint();
 
     var settle = function () {
@@ -324,13 +327,13 @@
       S.mode = 'online';
       modeAuto = false;
     }
-    var p = loadOnline(true);
+    var p = loadOnline(true, true);
     if (p && p.then) {
       p.then(function () {
         if (net.status === 'ok') {
           el.refresh.classList.add('is-done');
           setTimeout(function () { el.refresh.classList.remove('is-done'); }, 1500);
-          flash('بروزرسانی شد · ساعت ' + (net.time || '—'), 2600);
+          flash('بررسی شد · نرخ ' + (net.time || '—'), 2600);
         } else {
           flash('بروزرسانی ناموفق بود — دوباره بزنید', 2600);
         }
@@ -369,14 +372,15 @@
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && S.mode === 'online' && Date.now() - net.at > 60000) {
-      loadOnline(true);
+    if (document.visibilityState === 'visible' && S.mode === 'online' && Date.now() - net.at > 45000) {
+      loadOnline(true, false);
     }
   });
 
+  /* بروزرسانی خودکار: هر ۹۰ ثانیه، بی‌صدا و بدون چرخش آیکون */
   setInterval(function () {
-    if (S.mode === 'online' && document.visibilityState === 'visible') loadOnline(true);
-  }, 180000);
+    if (S.mode === 'online' && document.visibilityState === 'visible') loadOnline(true, false);
+  }, 90000);
 
   /* ── شروع ──────────────────────────────────────────────── */
 
