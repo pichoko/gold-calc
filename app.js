@@ -419,6 +419,12 @@
 
   /* ── شروع ──────────────────────────────────────────────── */
 
+  /* نسخه‌های قبلی ورودی‌ها را در همین مرورگر ذخیره می‌کردند؛ آن داده‌ی قدیمی یک بار پاک می‌شود */
+  try {
+    localStorage.removeItem('goldcalc.v1');
+    localStorage.removeItem('goldcalc.v2');
+  } catch (e) {}
+
   if (!el.karat.querySelector('option[value="' + S.karat + '"]')) S.karat = '18';
   el.weight.value = S.weight;
   el.wage.value = S.wage;
