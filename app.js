@@ -421,13 +421,26 @@
     document.fonts.ready.then(placeThumbs).catch(function () {});
   }
 
-  /* با رفتن برنامه به پس‌زمینه عددها پاک می‌شوند؛ بار بعد از نو حساب می‌شود */
+  /* رفتن به پس‌زمینه (جابه‌جایی بین برنامه‌ها یا تب‌ها) عددها را نگه می‌دارد؛
+     قفل‌کردن دستگاه یا بستن برنامه آن‌ها را پاک می‌کند */
+  var LOCK_AFTER = 120000; /* ماندن طولانی در پس‌زمینه، مثل قفل‌کردن دستگاه حساب می‌شود */
+  var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') reset();
-    else if (S.mode === 'online' && Date.now() - net.at > 45000) loadOnline(true, false);
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+    } else {
+      var away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (away >= LOCK_AFTER) reset();
+      if (S.mode === 'online' && Date.now() - net.at > 45000) loadOnline(true, false);
+    }
   });
 
-  /* اگر مرورگر صفحه را از حافظه برگرداند (بدون بازشدن تازه)، هم مثل بار اول شروع می‌کنیم */
+  /* بسته‌شدن صفحه یا برنامه — در iOS قفل‌کردن دستگاه هم صفحه را معلق/بسته می‌کند */
+  window.addEventListener('pagehide', reset);
+  window.addEventListener('beforeunload', reset);
+
+  /* اگر مرورگر صفحه را از حافظه برگرداند (بدون بازشدن تازه) هم مثل بار اول شروع می‌کنیم */
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) reset();
   });
