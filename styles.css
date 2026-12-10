@@ -405,3 +405,24 @@ h1{
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
+
+
+
+/* ── footer ───────────────────────────────── */
+
+.app-footer{
+  padding:2px 0 4px;
+  text-align:center;
+  font-size:12px;
+  line-height:1.7;
+}
+.app-footer a{
+  color:var(--gold);
+  text-decoration:none;
+  transition:color .2s ease;
+}
+.app-footer a:hover{color:var(--gold-hi)}
+.app-footer p{
+  margin:2px 0 0;
+  color:var(--muted-2);
+}
