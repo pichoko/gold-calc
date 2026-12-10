@@ -260,6 +260,21 @@
     }
   }
 
+  /* همه‌ی عددهای واردشده پاک می‌شوند تا برنامه هیچ‌چیز به یاد نداشته باشد */
+  function reset() {
+    S = Object.assign({}, DEFAULTS);
+    el.weight.value = '';
+    el.wage.value = '';
+    el.profit.value = '';
+    el.tax.value = '';
+    el.price.value = '';
+    el.karat.value = S.karat;
+    notice.text = '';
+    notice.until = 0;
+    clearTimeout(notice.timer);
+    paint();
+  }
+
   /* ── دریافت قیمت آنلاین ────────────────────────────────── */
 
   var pending = null;
@@ -406,10 +421,15 @@
     document.fonts.ready.then(placeThumbs).catch(function () {});
   }
 
+  /* با رفتن برنامه به پس‌زمینه عددها پاک می‌شوند؛ بار بعد از نو حساب می‌شود */
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && S.mode === 'online' && Date.now() - net.at > 45000) {
-      loadOnline(true, false);
-    }
+    if (document.visibilityState === 'hidden') reset();
+    else if (S.mode === 'online' && Date.now() - net.at > 45000) loadOnline(true, false);
+  });
+
+  /* اگر مرورگر صفحه را از حافظه برگرداند (بدون بازشدن تازه)، هم مثل بار اول شروع می‌کنیم */
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) reset();
   });
 
   /* بروزرسانی خودکار: هر ۹۰ ثانیه، بی‌صدا و بدون چرخش آیکون */
