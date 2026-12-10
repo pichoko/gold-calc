@@ -325,6 +325,26 @@
     return pending;
   }
 
+  /* با لمس فیلد، عدد پاک می‌شود تا راحت تایپ کنی؛
+     اگر خالی رهایش کنی، مقدار قبلی برمی‌گردد تا محاسبه خراب نشود */
+  function clearOnFocus(input, key) {
+    var previous = '';
+    input.addEventListener('focus', function () {
+      previous = input.value;
+      input.value = '';
+      S[key] = '';
+      paint();
+    });
+    input.addEventListener('blur', function () {
+      if (!input.value.trim()) {
+        input.value = previous;
+        S[key] = previous;
+        paint();
+        save();
+      }
+    });
+  }
+
   /* ── رویدادها ──────────────────────────────────────────── */
 
   el.segType.addEventListener('click', function (e) {
@@ -340,7 +360,8 @@
     var mode = btn.getAttribute('data-mode');
     if (mode === S.mode) return;
 
-    if (mode === 'manual' && !num(S.manual) && net.price > 0) {
+    /* با رفتن به حالت دستی، آخرین قیمت آنلاین داخل فیلد می‌آید تا ویرایشش کنی */
+    if (mode === 'manual' && net.price > 0) {
       S.manual = grouped.format(net.price);
     }
     modeAuto = false;
@@ -372,6 +393,12 @@
   el.wage.addEventListener('input', function () { S.wage = el.wage.value; paint(); save(); });
   el.profit.addEventListener('input', function () { S.profit = el.profit.value; paint(); save(); });
   el.tax.addEventListener('input', function () { S.tax = el.tax.value; paint(); save(); });
+
+  clearOnFocus(el.weight, 'weight');
+  clearOnFocus(el.wage, 'wage');
+  clearOnFocus(el.profit, 'profit');
+  clearOnFocus(el.tax, 'tax');
+
   el.karat.addEventListener('change', function () { S.karat = el.karat.value; paint(); save(); });
 
   el.price.addEventListener('input', function () {
