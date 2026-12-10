@@ -19,10 +19,19 @@ const TABLE = 'https://api.tgju.org/v1/market/indicator/summary-table-data/geram
 const toNumber = (value) => parseInt(String(value == null ? '' : value).replace(/[^\d]/g, ''), 10) || 0;
 
 async function getJson(url, timeout) {
+  /* tgju کش سمت خودش دارد؛ با یک پارامتر یکتا هر بار نسخه‌ی تازه گرفته می‌شود */
+  const sep = url.indexOf('?') === -1 ? '?' : '&';
+  const busted = url + sep + '_=' + Date.now();
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    const res = await fetch(url, { headers: HEADERS, signal: controller.signal, redirect: 'follow' });
+    const res = await fetch(busted, {
+      headers: { ...HEADERS, 'cache-control': 'no-cache', pragma: 'no-cache' },
+      signal: controller.signal,
+      redirect: 'follow',
+      cache: 'no-store'
+    });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return await res.json();
   } finally {
