@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محاسبه‌گر طلا</title>
+<meta name="description" content="محاسبه قیمت خرید و فروش طلا بر اساس وزن، عیار، اجرت و قیمت لحظه‌ای طلا">
+<meta name="theme-color" content="#08080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="محاسبه‌گر طلا">
+<link rel="preload" href="fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main class="app">
+
+  <header class="bar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f9e9c4"/>
+              <stop offset="1" stop-color="#c39d5c"/>
+            </linearGradient>
+          </defs>
+          <path d="M8.6 5.4h6.8l1.1 2.5H7.5z" fill="url(#g)" opacity=".62"/>
+          <path d="M6.2 9.8h11.6l1.5 5.4H4.7z" fill="url(#g)"/>
+        </svg>
+      </span>
+      <h1>محاسبه‌گر طلا</h1>
+    </div>
+    <div class="rate" id="rate" data-state="idle" hidden>
+      <i></i>
+      <span id="rateVal">—</span>
+    </div>
+  </header>
+
+  <section class="card">
+
+    <div class="field">
+      <div class="lbl">نوع طلا</div>
+      <div class="seg" id="segType" data-thumb>
+        <span class="seg-thumb"></span>
+        <button type="button" data-type="new">طلای نو</button>
+        <button type="button" data-type="used">دست دوم</button>
+        <button type="button" data-type="melted">آب‌شده</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="lbl" for="weight">وزن (گرم)</label>
+        <div class="box">
+          <input id="weight" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="1">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="karat">عیار</label>
+        <div class="box">
+          <select id="karat">
+            <option value="24">۲۴ عیار</option>
+            <option value="22">۲۲ عیار</option>
+            <option value="21">۲۱ عیار</option>
+            <option value="20">۲۰ عیار</option>
+            <option value="18">۱۸ عیار</option>
+            <option value="17">۱۷ عیار</option>
+            <option value="14">۱۴ عیار</option>
+            <option value="10">۱۰ عیار</option>
+          </select>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" id="wageField">
+      <label class="lbl" for="wage">اجرت ساخت (٪)</label>
+      <div class="box">
+        <input id="wage" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="15">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="prow">
+        <div class="lbl">قیمت هر گرم <em>۱۸ عیار · تومان</em></div>
+        <div class="mini" id="segMode" data-thumb>
+          <span class="seg-thumb"></span>
+          <button type="button" data-mode="online">آنلاین</button>
+          <button type="button" data-mode="manual">دستی</button>
+        </div>
+      </div>
+      <div class="box">
+        <input id="price" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="—">
+      </div>
+      <div class="hints">
+        <div class="hint" id="hint"></div>
+        <div class="hint karat" id="karatHint" hidden></div>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="out">
+    <div class="olbl"><i></i>فروش به شما</div>
+    <div class="hero"><b id="sell">—</b><small>تومان</small></div>
+
+    <div class="rrow">
+      <span>ارزش طلا</span>
+      <b id="value">—</b>
+    </div>
+    <div class="rrow" id="wageRow">
+      <span id="wageLbl">اجرت</span>
+      <b id="wageAmt">—</b>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="rrow buy">
+      <span>خرید از شما</span>
+      <b id="buy">—</b>
+    </div>
+
+    <div class="diff" id="diff">
+      <span id="diffLbl">تفاوت خرید و فروش</span>
+      <b id="diffVal">—</b>
+    </div>
+  </section>
+
+</main>
+
+<noscript>
+  <p style="text-align:center;padding:24px;font-family:system-ui">برای استفاده از ماشین‌حساب، جاوااسکریپت را فعال کنید.</p>
+</noscript>
+
+<script src="app.js"></script>
+</body>
+</html>

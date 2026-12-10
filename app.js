@@ -1,0 +1,325 @@
+/* محاسبه‌گر طلا — منطق محاسبه و دریافت قیمت لحظه‌ای */
+(function () {
+  'use strict';
+
+  /* ── واژه‌نامه ─────────────────────────────────────────────
+     قیمت فروش به مشتری = ارزش طلا + اجرت
+     ارزش طلا           = وزن × قیمت هر گرم همان عیار
+     قیمت خرید از مشتری = وزن × قیمت هر گرم (بدون اجرت، بدون سود، بدون مالیات)
+     دست دوم و آب‌شده اجرت ندارند.
+  ───────────────────────────────────────────────────────── */
+
+  var HAS_WAGE = { new: true, used: false, melted: false };
+
+  var STORE = 'goldcalc.v1';
+  var DEFAULTS = { type: 'new', weight: '1', karat: '18', wage: '15', mode: 'online', manual: '' };
+
+  var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+  function toLatin(value) {
+    return String(value == null ? '' : value).replace(/[۰-۹٠-٩]/g, function (ch) {
+      var i = FA_DIGITS.indexOf(ch);
+      return i > -1 ? String(i) : String(AR_DIGITS.indexOf(ch));
+    });
+  }
+
+  function num(value) {
+    var n = parseFloat(toLatin(value).replace(/[^\d.]/g, ''));
+    return isFinite(n) ? n : 0;
+  }
+
+  var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
+  var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+  var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+  function tomans(n) { return money.format(Math.round(n)); }
+  function $id(id) { return document.getElementById(id); }
+
+  /* ── وضعیت ─────────────────────────────────────────────── */
+
+  function readSaved() {
+    try {
+      var raw = localStorage.getItem(STORE);
+      var data = raw ? JSON.parse(raw) : null;
+      return data && typeof data === 'object' ? data : {};
+    } catch (e) { return {}; }
+  }
+
+  var S = Object.assign({}, DEFAULTS, readSaved());
+  if (!(S.type in HAS_WAGE)) S.type = 'new';
+  if (S.mode !== 'manual') S.mode = 'online';
+  if (S.karat == null) S.karat = '18';
+
+  /* داده‌های شبکه، ذخیره نمی‌شوند */
+  var net = { price: 0, time: '', status: 'idle', at: 0 };
+  /* اگر حالت آنلاین خودبه‌خود به دستی برگردد، این پرچم روشن می‌شود تا
+     انتخاب کاربر در حافظه ذخیره نشود و بار بعد دوباره آنلاین امتحان شود */
+  var modeAuto = false;
+
+  var el = {
+    segType: $id('segType'), segMode: $id('segMode'),
+    weight: $id('weight'), karat: $id('karat'), wage: $id('wage'), price: $id('price'),
+    wageField: $id('wageField'),
+    wageRow: $id('wageRow'), wageLbl: $id('wageLbl'), wageAmt: $id('wageAmt'),
+    hint: $id('hint'), karatHint: $id('karatHint'),
+    sell: $id('sell'), value: $id('value'), buy: $id('buy'),
+    diff: $id('diff'), diffLbl: $id('diffLbl'), diffVal: $id('diffVal'),
+    rate: $id('rate'), rateVal: $id('rateVal')
+  };
+
+  /* ── محاسبه ────────────────────────────────────────────── */
+
+  function calc() {
+    var karat = Number(S.karat) || 18;
+    var base = S.mode === 'online' ? net.price : num(S.manual);
+    var perGram = base * karat / 18;
+    var weight = num(S.weight);
+    var value = weight * perGram;
+    var pct = HAS_WAGE[S.type] ? num(S.wage) : 0;
+    var wageAmt = value * pct / 100;
+
+    return {
+      karat: karat, perGram: perGram, weight: weight, value: value, pct: pct,
+      wageAmt: wageAmt, sell: value + wageAmt, buy: value,
+      ready: weight > 0 && perGram > 0
+    };
+  }
+
+  /* ── رندر ──────────────────────────────────────────────── */
+
+  function placeThumbs() {
+    var groups = document.querySelectorAll('[data-thumb]');
+    for (var i = 0; i < groups.length; i++) {
+      var seg = groups[i];
+      var thumb = seg.querySelector('.seg-thumb');
+      var active = seg.querySelector('.is-active');
+      if (!thumb || !active) continue;
+
+      var sr = seg.getBoundingClientRect();
+      var ar = active.getBoundingClientRect();
+      if (!ar.width) continue;
+
+      thumb.style.width = ar.width + 'px';
+      thumb.style.height = ar.height + 'px';
+      thumb.style.top = (ar.top - sr.top - seg.clientTop) + 'px';
+      thumb.style.transform = 'translateX(' + (ar.left - sr.left - seg.clientLeft) + 'px)';
+    }
+  }
+
+  function setHint(text, isError) {
+    el.hint.textContent = text;
+    el.hint.classList.toggle('is-err', !!isError);
+  }
+
+  function paint() {
+    var online = S.mode === 'online';
+    var hasWage = HAS_WAGE[S.type];
+    var c = calc();
+
+    /* نوع طلا و حالت قیمت */
+    Array.prototype.forEach.call(el.segType.querySelectorAll('[data-type]'), function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-type') === S.type);
+    });
+    Array.prototype.forEach.call(el.segMode.querySelectorAll('[data-mode]'), function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-mode') === S.mode);
+    });
+    placeThumbs();
+
+    /* اجرت فقط برای طلای نو */
+    el.wageField.hidden = !hasWage;
+    el.wageRow.hidden = !hasWage;
+
+    /* فیلد قیمت */
+    el.price.readOnly = online;
+    if (document.activeElement !== el.price) {
+      el.price.value = online
+        ? (net.price > 0 ? grouped.format(net.price) : '')
+        : (num(S.manual) > 0 ? grouped.format(num(S.manual)) : '');
+    }
+
+    /* پیام منبع قیمت */
+    if (online) {
+      if (net.status === 'loading' && !net.price) setHint('در حال دریافت قیمت از tgju.org…');
+      else if (net.price && net.status === 'ok') setHint('منبع: tgju.org' + (net.time ? ' · ساعت ' + net.time : ''));
+      else if (net.price) setHint('منبع: tgju.org · آخرین قیمت دریافتی');
+      else if (net.status === 'error') setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
+      else setHint('در حال دریافت قیمت…');
+    } else if (net.status === 'error' && !net.price) {
+      setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
+    } else {
+      setHint('قیمت دستی · هر گرم ۱۸ عیار');
+    }
+
+    /* قیمت هر گرم برای عیار انتخاب‌شده */
+    if (c.karat !== 18 && c.perGram > 0) {
+      el.karatHint.hidden = false;
+      el.karatHint.textContent = 'هر گرم ' + tomans(c.karat) + ' عیار: ' + tomans(c.perGram) + ' تومان';
+    } else {
+      el.karatHint.hidden = true;
+    }
+
+    /* نتیجه */
+    el.sell.textContent = c.ready ? tomans(c.sell) : '—';
+    el.value.textContent = c.ready ? tomans(c.value) : '—';
+    el.wageLbl.textContent = hasWage ? 'اجرت (' + pctFmt.format(c.pct) + '٪)' : 'اجرت';
+    el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
+    el.buy.textContent = c.ready ? tomans(c.buy) : '—';
+
+    var diffAmt = c.sell - c.buy;
+    if (!c.ready) {
+      el.diff.classList.remove('is-zero');
+      el.diffLbl.textContent = 'تفاوت خرید و فروش';
+      el.diffVal.textContent = '—';
+    } else if (diffAmt > 0) {
+      el.diff.classList.remove('is-zero');
+      el.diffLbl.textContent = 'تفاوت خرید و فروش';
+      el.diffVal.textContent = tomans(diffAmt) + ' تومان';
+    } else {
+      el.diff.classList.add('is-zero');
+      el.diffLbl.textContent = 'بدون اجرت — اختلافی وجود ندارد';
+      el.diffVal.textContent = '۰ تومان';
+    }
+
+    /* نرخ زنده در هدر */
+    el.rate.hidden = !(net.price > 0);
+    if (net.price > 0) {
+      el.rateVal.textContent = tomans(net.price) + ' تومان';
+      el.rate.setAttribute('data-state', net.status === 'ok' ? 'ok' : 'stale');
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        type: S.type, weight: S.weight, karat: S.karat,
+        wage: S.wage, mode: modeAuto ? 'online' : S.mode, manual: S.manual
+      }));
+    } catch (e) {}
+  }
+
+  /* ── دریافت قیمت آنلاین ────────────────────────────────── */
+
+  var pending = null;
+
+  function loadOnline(force) {
+    if (pending) return pending;
+    if (!force && net.price && Date.now() - net.at < 45000) return Promise.resolve();
+
+    if (!net.price) net.status = 'loading';
+    paint();
+
+    var settle = function () {
+      pending = null;
+      paint();
+      save();
+    };
+
+    pending = new Promise(function (resolve) {
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+
+      fetch('api/gold', {
+        cache: 'no-store',
+        headers: { accept: 'application/json' },
+        signal: ctrl ? ctrl.signal : undefined
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          if (!data || !data.ok || !(Number(data.toman) > 0)) throw new Error('bad payload');
+          net.price = Number(data.toman);
+          net.time = data.time || '';
+          net.status = 'ok';
+          net.at = Date.now();
+        })
+        .catch(function () {
+          net.status = 'error';
+          if (!net.price && S.mode === 'online') { S.mode = 'manual'; modeAuto = true; }
+        })
+        .then(function () {
+          clearTimeout(timer);
+          resolve();
+        });
+    }).then(settle);
+
+    return pending;
+  }
+
+  /* ── رویدادها ──────────────────────────────────────────── */
+
+  el.segType.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-type]');
+    if (!btn) return;
+    S.type = btn.getAttribute('data-type');
+    paint(); save();
+  });
+
+  el.segMode.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    var mode = btn.getAttribute('data-mode');
+    if (mode === S.mode) return;
+
+    if (mode === 'manual' && !num(S.manual) && net.price > 0) {
+      S.manual = grouped.format(net.price);
+    }
+    modeAuto = false;
+    S.mode = mode;
+    if (mode === 'online' && !net.price) loadOnline(false);
+    paint(); save();
+  });
+
+  el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); save(); });
+  el.wage.addEventListener('input', function () { S.wage = el.wage.value; paint(); save(); });
+  el.karat.addEventListener('change', function () { S.karat = el.karat.value; paint(); save(); });
+
+  el.price.addEventListener('input', function () {
+    if (S.mode !== 'manual') return;
+    S.manual = el.price.value;
+    paint(); save();
+  });
+
+  el.price.addEventListener('blur', function () {
+    if (S.mode !== 'manual') return;
+    var v = num(el.price.value);
+    S.manual = v > 0 ? grouped.format(v) : '';
+    paint(); save();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') e.target.blur();
+  });
+
+  window.addEventListener('resize', placeThumbs);
+  window.addEventListener('orientationchange', function () { setTimeout(placeThumbs, 120); });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(placeThumbs).catch(function () {});
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && S.mode === 'online' && Date.now() - net.at > 60000) {
+      loadOnline(true);
+    }
+  });
+
+  setInterval(function () {
+    if (S.mode === 'online' && document.visibilityState === 'visible') loadOnline(true);
+  }, 180000);
+
+  /* ── شروع ──────────────────────────────────────────────── */
+
+  if (!el.karat.querySelector('option[value="' + S.karat + '"]')) S.karat = '18';
+  el.weight.value = S.weight;
+  el.wage.value = S.wage;
+  el.karat.value = S.karat;
+
+  paint();
+  loadOnline(false);
+
+  /* برای اطمینان از جای‌گیری درست، بعد از اولین رنگ‌آمیزی دوباره محاسبه شود */
+  requestAnimationFrame(placeThumbs);
+})();
