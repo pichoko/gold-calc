@@ -48,7 +48,6 @@
       <div class="seg" id="segType" data-thumb>
         <span class="seg-thumb"></span>
         <button type="button" data-type="new">طلای نو</button>
-        <button type="button" data-type="used">دست دوم</button>
         <button type="button" data-type="melted">آب‌شده</button>
       </div>
     </div>
@@ -87,14 +86,14 @@
       </div>
     </div>
 
-    <div class="grid2">
+    <div class="grid2" id="profitTaxGrid">
       <div class="field">
-        <label class="lbl" for="profit">سود فروشنده (٪)</label>
+        <label class="lbl" id="profitFieldLabel" for="profit">سود فروشنده (٪)</label>
         <div class="box">
           <input id="profit" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۷">
         </div>
       </div>
-      <div class="field">
+      <div class="field" id="taxField">
         <label class="lbl" for="tax">مالیات (٪)</label>
         <div class="box">
           <input id="tax" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۱۰">

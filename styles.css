@@ -136,6 +136,7 @@ h1{
 .field{display:flex;flex-direction:column;gap:7px}
 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2.is-melted{grid-template-columns:1fr}
 
 .lbl{
   display:flex;align-items:center;gap:6px;

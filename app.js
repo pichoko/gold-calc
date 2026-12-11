@@ -3,21 +3,22 @@
   'use strict';
 
   /* ── واژه‌نامه ─────────────────────────────────────────────
-     همان فرمولی که طلافروشی‌ها استفاده می‌کنند:
+     محاسبه برای طلای نو:
        ارزش طلا       = وزن × قیمت هر گرم همان عیار
-       اجرت           = ارزش طلا × درصد اجرت          ← فقط طلای نو
+       اجرت           = ارزش طلا × درصد اجرت
        سود فروشنده    = (ارزش طلا + اجرت) × درصد سود
-       مالیات         = (اجرت + سود) × درصد مالیات    ← روی خود طلا مالیات نیست
+       مالیات         = (اجرت + سود) × درصد مالیات
        قیمت فروش      = ارزش طلا + اجرت + سود + مالیات
 
-     قیمت خرید از شما (فروش طلا به طلافروشی):
-       وزن × قیمت هر گرم — بدون اجرت، بدون سود، بدون مالیات
+     محاسبه برای آب‌شده:
+       کارمزد         = ارزش طلا × درصد کارمزد
+       قیمت فروش      = ارزش طلا + کارمزد (بدون اجرت و مالیات)
 
-     دست دوم و آب‌شده اجرت ندارند (صفر) ولی سود و مالیات دارند.
+     قیمت خرید از شما = ارزش طلا
      هر درصدی که صفر باشد سهمش صفر می‌شود و به جمع اضافه نمی‌شود.
   ───────────────────────────────────────────────────────── */
 
-  var HAS_WAGE = { new: true, used: false, melted: false };
+  var HAS_WAGE = { new: true, melted: false };
 
   var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
   /* اعداد نمونه: خاکستری داخل فیلدها و درصدی که تا وقتی فیلد خالی است اعمال می‌شود.
@@ -96,7 +97,9 @@
     segType: $id('segType'), segMode: $id('segMode'),
     weight: $id('weight'), karat: $id('karat'), wage: $id('wage'), price: $id('price'),
     profit: $id('profit'), tax: $id('tax'),
-    wageField: $id('wageField'),
+    profitFieldLabel: $id('profitFieldLabel'),
+    wageField: $id('wageField'), taxField: $id('taxField'),
+    profitTaxGrid: $id('profitTaxGrid'),
     wageRow: $id('wageRow'), wageLbl: $id('wageLbl'), wageAmt: $id('wageAmt'),
     profitRow: $id('profitRow'), profitLbl: $id('profitLbl'), profitAmt: $id('profitAmt'),
     taxRow: $id('taxRow'), taxLbl: $id('taxLbl'), taxAmt: $id('taxAmt'),
@@ -114,14 +117,15 @@
     var perGram = base * karat / 18;
     var weight = num(S.weight);
     var value = weight * perGram;
+    var isMelted = S.type === 'melted';
     var priced = HAS_WAGE[S.type];          /* اجرت فقط برای طلای نو */
     var pct = priced ? pctOf(S.wage, SAMPLE.wage) : 0;
     var profitPct = pctOf(S.profit, SAMPLE.profit);
-    var taxPct = pctOf(S.tax, SAMPLE.tax);
+    var taxPct = isMelted ? 0 : pctOf(S.tax, SAMPLE.tax);
 
     var wageAmt = value * pct / 100;
     var profitAmt = (value + wageAmt) * profitPct / 100;
-    var taxAmt = (wageAmt + profitAmt) * taxPct / 100;
+    var taxAmt = isMelted ? 0 : (wageAmt + profitAmt) * taxPct / 100;
 
     return {
       karat: karat, perGram: perGram, weight: weight, value: value, pct: pct,
@@ -172,6 +176,7 @@
   function paint() {
     var online = S.mode === 'online';
     var hasWage = HAS_WAGE[S.type];
+    var isMelted = S.type === 'melted';
     var c = calc();
 
     /* نوع طلا و حالت قیمت */
@@ -183,11 +188,14 @@
     });
     placeThumbs();
 
-    /* اجرت فقط برای طلای نو؛ سود و مالیات همیشه */
+    /* اجرت و مالیات فقط برای طلای نو؛ سود آب‌شده با عنوان کارمزد نمایش داده می‌شود */
     el.wageField.hidden = !hasWage;
     el.wageRow.hidden = !hasWage;
+    el.profitFieldLabel.textContent = isMelted ? 'کارمزد (٪)' : 'سود فروشنده (٪)';
+    el.taxField.hidden = isMelted;
+    el.profitTaxGrid.classList.toggle('is-melted', isMelted);
     el.profitRow.hidden = false;
-    el.taxRow.hidden = false;
+    el.taxRow.hidden = isMelted;
 
     /* فیلد قیمت */
     el.price.readOnly = online;
@@ -226,7 +234,7 @@
     el.value.textContent = c.ready ? tomans(c.value) : '—';
     el.wageLbl.textContent = hasWage ? 'اجرت (' + pctFmt.format(c.pct) + '٪)' : 'اجرت';
     el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
-    el.profitLbl.textContent = 'سود فروشنده (' + pctFmt.format(c.profitPct) + '٪)';
+    el.profitLbl.textContent = (isMelted ? 'کارمزد' : 'سود فروشنده') + ' (' + pctFmt.format(c.profitPct) + '٪)';
     el.profitAmt.textContent = c.ready ? tomans(c.profitAmt) : '—';
     el.taxLbl.textContent = 'مالیات ارزش افزوده (' + pctFmt.format(c.taxPct) + '٪)';
     el.taxAmt.textContent = c.ready ? tomans(c.taxAmt) : '—';
