@@ -18,7 +18,7 @@
   --bg:#08080a;
   --ink:#f2f1ee;
   --muted:#8d8d97;
-  --muted-2:#5f5f68;
+  --muted-2:#7a7a85;
   --line:rgba(255,255,255,.07);
   --line-strong:rgba(255,255,255,.14);
   --surface:rgba(255,255,255,.038);
@@ -234,7 +234,7 @@ h1{
 }
 
 .seg > button{height:42px;font-size:14px;border-radius:14px}
-.mini > button{height:26px;padding:0 12px;font-size:12px;border-radius:9px}
+.mini > button{height:30px;padding:0 12px;font-size:12px;border-radius:9px}
 .mini > button[data-mode]{flex:0 0 auto}
 
 .seg > button.is-active,
@@ -266,7 +266,7 @@ h1{
 .prow-controls{display:flex;align-items:center;gap:8px}
 
 .refresh{
-  width:34px;height:34px;
+  width:36px;height:36px;
   flex:none;
   display:grid;place-items:center;
   padding:0;
@@ -345,12 +345,16 @@ h1{
   font-size:clamp(29px,9.2vw,38px);
   font-weight:600;
   line-height:1.15;
+  min-width:0;
   font-variant-numeric:tabular-nums;
   background:linear-gradient(180deg,#fff 8%,#f2ddb6 58%,var(--gold-lo));
   -webkit-background-clip:text;
   background-clip:text;
   color:transparent;
 }
+/* مبلغ‌های بلند جا شوند، نه اینکه از کارت بیرون بزنند */
+.hero b.is-long{font-size:clamp(24px,7.4vw,31px)}
+.hero b.is-tiny{font-size:clamp(19px,5.9vw,25px)}
 .hero small{
   font-size:12px;
   font-weight:500;
@@ -423,6 +427,12 @@ h1{
   transition:color .2s ease;
 }
 .app-footer a:hover{color:var(--gold-hi)}
+button:focus-visible, .app-footer a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (max-width:340px){
+  .grid2{grid-template-columns:1fr}
+  .bar{flex-wrap:wrap}
+  .rrow b,.diff b{white-space:normal;overflow-wrap:anywhere}
+}
 .app-footer p{
   margin:2px 0 0;
   color:var(--muted-2);

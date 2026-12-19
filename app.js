@@ -32,11 +32,13 @@
     return String(value == null ? '' : value).replace(/[۰-۹٠-٩]/g, function (ch) {
       var i = FA_DIGITS.indexOf(ch);
       return i > -1 ? String(i) : String(AR_DIGITS.indexOf(ch));
-    });
+    }).replace(/٫/g, '.').replace(/٬/g, ',');
   }
 
   function num(value) {
-    var n = parseFloat(toLatin(value).replace(/[^\d.]/g, ''));
+    var normalized = toLatin(value).trim().replace(/[,\s]/g, '');
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return 0;
+    var n = Number(normalized);
     return isFinite(n) ? n : 0;
   }
 
@@ -113,8 +115,11 @@
 
   function calc() {
     var karat = Number(S.karat) || 18;
-    var base = S.mode === 'online' ? net.price : num(S.manual);
-    var perGram = base * karat / 18;
+    var manual = S.mode !== 'online';
+    var base = manual ? num(S.manual) : net.price;
+    /* قیمت دستی همان قیمت هر گرمِ عیار انتخاب‌شده است و تبدیل نمی‌خورد؛
+       نرخ آنلاین همیشه ۱۸ عیار است و بر اساس عیار انتخاب‌شده تبدیل می‌شود */
+    var perGram = manual ? base : base * karat / 18;
     var weight = num(S.weight);
     var value = weight * perGram;
     var isMelted = S.type === 'melted';
@@ -123,15 +128,18 @@
     var profitPct = pctOf(S.profit, SAMPLE.profit);
     var taxPct = isMelted ? 0 : pctOf(S.tax, SAMPLE.tax);
 
-    var wageAmt = value * pct / 100;
-    var profitAmt = (value + wageAmt) * profitPct / 100;
-    var taxAmt = isMelted ? 0 : (wageAmt + profitAmt) * taxPct / 100;
+    /* هر جزء به تومان کامل گرد می‌شود و جمع از همان جزءهای گردشده ساخته می‌شود
+       تا ردیف‌های تفکیک‌شده دقیقاً با مبلغ نهایی بخوانند */
+    var gold = Math.round(value);
+    var wageAmt = Math.round(value * pct / 100);
+    var profitAmt = Math.round((value + wageAmt) * profitPct / 100);
+    var taxAmt = isMelted ? 0 : Math.round((wageAmt + profitAmt) * taxPct / 100);
 
     return {
-      karat: karat, perGram: perGram, weight: weight, value: value, pct: pct,
+      karat: karat, perGram: perGram, weight: weight, value: gold, pct: pct,
       profitPct: profitPct, taxPct: taxPct,
       wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
-      sell: value + wageAmt + profitAmt + taxAmt, buy: value,
+      sell: gold + wageAmt + profitAmt + taxAmt, buy: gold,
       ready: weight > 0 && perGram > 0
     };
   }
@@ -181,10 +189,14 @@
 
     /* نوع طلا و حالت قیمت */
     Array.prototype.forEach.call(el.segType.querySelectorAll('[data-type]'), function (b) {
-      b.classList.toggle('is-active', b.getAttribute('data-type') === S.type);
+      var active = b.getAttribute('data-type') === S.type;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', String(active));
     });
     Array.prototype.forEach.call(el.segMode.querySelectorAll('[data-mode]'), function (b) {
-      b.classList.toggle('is-active', b.getAttribute('data-mode') === S.mode);
+      var active = b.getAttribute('data-mode') === S.mode;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', String(active));
     });
     placeThumbs();
 
@@ -208,12 +220,12 @@
     /* پیام منبع قیمت — «نرخ» ساعت خود tgju است، «بررسی» ساعت همین دستگاه */
     var checked = net.at ? clock.format(new Date(net.at)) : '';
     if (online) {
-      if (net.status === 'loading' && !net.price) setHint('در حال دریافت قیمت از tgju.org…');
+      if (net.status === 'loading' && !net.price) setHint('در حال دریافت قیمت…');
       else if (net.price && net.status === 'ok') setHint('نرخ ' + (net.source || 'tgju') + ' ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
       else if (net.price) setHint('نرخ ذخیره‌شده ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
       else if (net.status === 'error') setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
       else setHint('در حال دریافت قیمت…');
-    } else if (net.status === 'error' && !net.price) {
+    } else if (net.status === 'error' && !net.price && !(num(S.manual) > 0)) {
       setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
     } else {
       setHint('قیمت دستی');
@@ -221,8 +233,8 @@
 
     if (notice.until > Date.now() && notice.text) setHint(notice.text);
 
-    /* قیمت هر گرم برای عیار انتخاب‌شده */
-    if (c.karat !== 18 && c.perGram > 0) {
+    /* قیمت هر گرم برای عیار انتخاب‌شده — فقط برای نرخ آنلاین که ۱۸ عیار است */
+    if (online && c.karat !== 18 && c.perGram > 0) {
       el.karatHint.hidden = false;
       el.karatHint.textContent = 'هر گرم ' + tomans(c.karat) + ' عیار: ' + tomans(c.perGram) + ' تومان';
     } else {
@@ -230,7 +242,11 @@
     }
 
     /* نتیجه */
-    el.sell.textContent = c.ready ? tomans(c.sell) : '—';
+    var sellText = c.ready ? tomans(c.sell) : '—';
+    el.sell.textContent = sellText;
+    /* مبلغ‌های چند میلیاردی از عرض کارت بیرون می‌زدند؛ برایشان قلم کوچک‌تر می‌شود */
+    el.sell.classList.toggle('is-long', sellText.length > 12);
+    el.sell.classList.toggle('is-tiny', sellText.length > 16);
     el.value.textContent = c.ready ? tomans(c.value) : '—';
     el.wageLbl.textContent = hasWage ? 'اجرت (' + pctFmt.format(c.pct) + '٪)' : 'اجرت';
     el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
@@ -251,7 +267,7 @@
       el.diffVal.textContent = tomans(diffAmt) + ' تومان';
     } else {
       el.diff.classList.add('is-zero');
-      el.diffLbl.textContent = 'بدون اجرت — اختلافی وجود ندارد';
+      el.diffLbl.textContent = (isMelted ? 'بدون کارمزد' : 'بدون اجرت') + ' — اختلافی وجود ندارد';
       el.diffVal.textContent = '۰ تومان';
     }
 
@@ -270,6 +286,7 @@
 
   /* همه‌ی عددهای واردشده پاک می‌شوند تا برنامه هیچ‌چیز به یاد نداشته باشد */
   function reset() {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
     S = Object.assign({}, DEFAULTS);
     el.weight.value = '';
     el.wage.value = '';
@@ -304,7 +321,7 @@
 
     pending = new Promise(function (resolve) {
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
 
       fetch('api/gold' + (force ? '?fresh=1' : ''), {
         cache: 'no-store',
@@ -366,10 +383,17 @@
     if (!btn) return;
     var mode = btn.getAttribute('data-mode');
     if (mode === S.mode) return;
+    if (mode === 'online' && net.status === 'error' && !net.price) {
+      loadOnline(true, true).then(function () {
+        if (net.status !== 'ok') flash('دریافت قیمت آنلاین ناموفق بود', 2600);
+      });
+    }
 
-    /* با رفتن به حالت دستی، آخرین قیمت آنلاین داخل فیلد می‌آید تا ویرایشش کنی */
-    if (mode === 'manual' && net.price > 0) {
-      S.manual = grouped.format(net.price);
+    /* قیمت دستی قبلی را هنگام جابه‌جایی بین حالت‌ها حفظ می‌کنیم؛ نرخ آنلاین
+       ۱۸ عیار است، پس برای حالت دستی به قیمت همان عیارِ انتخاب‌شده تبدیل می‌شود */
+    if (mode === 'manual' && !S.manual && net.price > 0) {
+      var k = Number(S.karat) || 18;
+      S.manual = grouped.format(Math.round(net.price * k / 18));
     }
     S.mode = mode;
     if (mode === 'online' && !net.price) loadOnline(false);
@@ -429,9 +453,9 @@
     document.fonts.ready.then(placeThumbs).catch(function () {});
   }
 
-  /* رفتن به پس‌زمینه (جابه‌جایی بین برنامه‌ها یا تب‌ها) عددها را نگه می‌دارد؛
-     قفل‌کردن دستگاه یا بستن برنامه آن‌ها را پاک می‌کند */
-  var LOCK_AFTER = 120000; /* ماندن طولانی در پس‌زمینه، مثل قفل‌کردن دستگاه حساب می‌شود */
+  /* در بازگشت از پس‌زمینه پس از دو دقیقه بازنشانی می‌شود؛
+     مرورگر قفل دستگاه را از جابه‌جایی بین برنامه‌ها تشخیص نمی‌دهد. */
+  var LOCK_AFTER = 120000;
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
@@ -444,7 +468,7 @@
     }
   });
 
-  /* بسته‌شدن صفحه یا برنامه — در iOS قفل‌کردن دستگاه هم صفحه را معلق/بسته می‌کند */
+  /* رویدادهای خروج ممکن است هنگام بستن برنامه در همه مرورگرها اجرا نشوند. */
   window.addEventListener('pagehide', reset);
   window.addEventListener('beforeunload', reset);
 
