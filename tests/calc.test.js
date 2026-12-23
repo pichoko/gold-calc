@@ -234,3 +234,14 @@ test('سود و زیان: ورودی ناقص یا نادرست', () => {
   assert.equal(G.profitLoss({ weight: '1', price: '1' }, '1000', '120').errors.deduct, 'max100');
   assert.equal(G.profitLoss({ weight: '', price: '1' }, '1000', '').ready, false);
 });
+
+test('حباب سکه: ارزش طلای سکه‌ی تمام و نیم', () => {
+  const r = G.coinBubble('sekee', 120000000, 10000000);
+  // 8.133 × 1.2 × 10,000,000 = 97,596,000
+  assert.equal(s(r.gold), '97596000');
+  assert.equal(s(r.bubble), '22404000');
+  assert.ok(Math.abs(r.pct - 22404000 / 97596000 * 100) < 1e-9);
+  assert.equal(s(G.coinBubble('nim', 48798000, 10000000).bubble), '0');
+  assert.equal(G.coinBubble('gerami', 1, 1), null);
+  assert.equal(G.coinBubble('sekee', 0, 10000000), null);
+});

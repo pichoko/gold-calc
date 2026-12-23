@@ -181,6 +181,68 @@
     A.onPaint(function () { var l = A.live(); if (l.status === 'ok') remember(l.price); });
   })();
 
+  /* ── قیمت سکه و بازار ── */
+  (function () {
+    var tool = $id('toolCoins'), box = $id('coins'), out = $id('coinsOut');
+    if (!tool) return;
+    var ORDER = ['sekee', 'sekeb', 'nim', 'rob', 'gerami', 'mesghal', 'geram24', 'ons'];
+    var TTL = 5 * 60 * 1000;
+    var data = null, at = 0, loading = false, failed = false;
+    var usd = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+
+    function load() {
+      if (loading || (data && Date.now() - at < TTL)) return;
+      loading = true; failed = false;
+      render();
+      fetch('api/market', { headers: { accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (d) {
+          if (!d || !d.ok || !d.items) throw new Error('empty');
+          data = d; at = Date.now();
+        })
+        .catch(function () { failed = true; })
+        .then(function () { loading = false; render(); });
+    }
+
+    function per18() {
+      var l = A.live();
+      if (l.status === 'ok' && l.price > 0) return l.price;
+      var g24 = data && data.items.geram24;
+      return g24 ? Math.round(g24.toman * 0.75) : 0;
+    }
+
+    function render() {
+      if (!tool.open) return;
+      if (!data) {
+        box.innerHTML = '<div class="chart-msg">' + esc(t(failed ? 'coin.fail' : 'coin.loading')) + '</div>';
+        return setOut(out, '');
+      }
+      var p18 = per18();
+      var html = '';
+      ORDER.forEach(function (k) {
+        var it = data.items[k];
+        if (!it) return;
+        var isUsd = k === 'ons';
+        var price = isUsd ? usd.format(it.usd) + ' ' + t('unit.usd') : T(it.toman);
+        var chCls = it.pct > 0 ? 'gain' : it.pct < 0 ? 'loss' : '';
+        var ch = it.pct ? t(it.pct > 0 ? 'chart.up' : 'chart.down', { p: A.pctFmt.format(Math.abs(it.pct)) }) : '';
+        var sub = '';
+        var b = !isUsd && G.coinBubble(k, it.toman, p18);
+        if (b) sub = t(b.bubble >= 0n ? 'coin.bubble' : 'coin.below', { a: A.tomans(b.bubble < 0n ? -b.bubble : b.bubble), p: A.pctFmt.format(Math.abs(b.pct)) });
+        html += '<div class="coin" data-k="' + k + '">' +
+          '<span class="coin-name">' + esc(t('coin.' + k)) + '</span>' +
+          '<span class="coin-price">' + esc(price) + '</span>' +
+          '<span class="coin-sub">' + esc(sub) + '</span>' +
+          '<span class="coin-ch ' + chCls + '">' + esc(ch) + '</span></div>';
+      });
+      setOut(box, html);
+      setOut(out, esc(t('coin.note')) + '<br>' + esc(t('chart.source', { src: data.source || 'tgju.org' })) + (failed ? ' · ' + esc(t('coin.stale')) : ''));
+    }
+
+    tool.addEventListener('toggle', function () { if (tool.open) { render(); load(); } });
+    A.onPaint(function () { if (data) render(); });
+  })();
+
   /* ── محاسبه‌ی برعکس از فاکتور ── */
   (function () {
     var input = $id('invoice'), out = $id('reverseOut');

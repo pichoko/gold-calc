@@ -307,7 +307,21 @@
     return out;
   }
 
+  /* ── حباب سکه ────────────────────────────────────────────
+     سکه‌ی تمام (امامی و بهار آزادی) ۸٫۱۳۳ گرم با عیار ۹۰۰ است؛ نیم و ربع به همان نسبت.
+     ارزش طلای سکه = وزن × (۹۰۰ ÷ ۷۵۰) × قیمت هر گرم ۱۸ عیار؛ حباب = قیمت − ارزش طلا */
+  var COIN_GRAMS = { sekee: F(8133, 1000), sekeb: F(8133, 1000), nim: F(40665, 10000), rob: F(203325, 100000) };
+
+  function coinBubble(key, price, per18) {
+    var g = COIN_GRAMS[key];
+    if (!g || !(price > 0) || !(per18 > 0)) return null;
+    var gold = mul(mul(g, F(900, 750)), F(Math.round(per18)));
+    var bubble = sub(F(Math.round(price)), gold);
+    return { gold: round(gold), bubble: round(bubble), pct: toNumber(div(mul(bubble, F(100)), gold)) };
+  }
+
   return {
+    coinBubble: coinBubble,
     profitLoss: profitLoss,
     compareOffers: compareOffers,
     reverseInvoice: reverseInvoice, budgetWeight: budgetWeight,
