@@ -131,6 +131,8 @@
 
   /* هیچ‌چیز ذخیره نمی‌شود؛ هر بار که برنامه باز شود از همین پیش‌فرض‌ها شروع می‌شود */
   var S = Object.assign({}, DEFAULTS);
+  /* تب فعال صفحه: «calc» فرم و نتیجه، «tools» ابزارها؛ نرخ محاسبه تغییری نمی‌کند */
+  var view = 'calc';
   var net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
   var notice = { text: '', until: 0, timer: 0 };
 
@@ -221,8 +223,11 @@
     var c = calc();
 
     /* نوع طلا و حالت قیمت */
+    var toolsView = view === 'tools';
+    document.body.classList.toggle('is-tools', toolsView);
     Array.prototype.forEach.call(el.segType.querySelectorAll('[data-type]'), function (b) {
-      var active = b.getAttribute('data-type') === S.type;
+      var name = b.getAttribute('data-type');
+      var active = toolsView ? name === 'tools' : name === S.type;
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-pressed', String(active));
     });
@@ -343,11 +348,13 @@
     el.refresh.classList.toggle('is-busy', net.busy);
     el.refresh.disabled = net.busy;
 
-    /* نرخ زنده در هدر */
-    el.rate.hidden = !(net.price > 0);
-    if (net.price > 0) {
-      el.rateVal.textContent = tomans(net.price) + ' ' + t('unit.toman');
-      el.rate.setAttribute('data-state', net.status === 'ok' ? 'ok' : 'stale');
+    /* نرخ زنده در هدر — از رابط حذف شده؛ فقط برای سازگاری نگه داشته شده */
+    if (el.rate) {
+      el.rate.hidden = !(net.price > 0);
+      if (net.price > 0) {
+        el.rateVal.textContent = tomans(net.price) + ' ' + t('unit.toman');
+        el.rate.setAttribute('data-state', net.status === 'ok' ? 'ok' : 'stale');
+      }
     }
   }
 
@@ -507,7 +514,10 @@
   el.segType.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-type]');
     if (!btn) return;
-    S.type = btn.getAttribute('data-type');
+    var name = btn.getAttribute('data-type');
+    if (name === 'tools') { view = 'tools'; paint(); return; }
+    view = 'calc';
+    S.type = name;
     paint();
   });
 
@@ -666,7 +676,7 @@
   } catch (e) {}
 
   el.karat.value = S.karat;
-  /* ابزارهای پایین صفحه (tools.js) با هر تغییر ورودی دوباره حساب می‌شوند */
+  /* ابزارها (tools.js) با هر تغییر ورودی دوباره حساب می‌شوند */
   var basePaint = paint;
   paint = function () { basePaint(); for (var i = 0; i < paintHooks.length; i++) paintHooks[i](); };
 

@@ -47,10 +47,6 @@
       <h1>محاسبه‌گر طلا</h1>
     </div>
     <div class="bar-end">
-      <div class="rate" id="rate" data-state="idle" hidden>
-        <i></i>
-        <span id="rateVal">—</span>
-      </div>
       <button type="button" class="icon-btn lang-btn" id="langBtn" aria-label="English" title="English" lang="en">EN</button>
       <button type="button" class="icon-btn" id="themeBtn" aria-label="حالت روشن یا تیره" title="حالت روشن یا تیره">
         <svg class="theme-ico-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 14.6A7.5 7.5 0 0 1 9.4 5a7.5 7.5 0 1 0 9.6 9.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -86,6 +82,7 @@
         <span class="seg-thumb"></span>
         <button type="button" data-type="new">طلای نو</button>
         <button type="button" data-type="melted">آب‌شده</button>
+        <button type="button" data-type="tools">ابزارها</button>
       </div>
     </div>
 
@@ -239,7 +236,7 @@
 
   <section class="tools" id="tools" aria-labelledby="toolsTitle">
     <h2 class="tools-title" id="toolsTitle">ابزارها</h2>
-    <p class="tools-sub">با همان وزن، عیار، قیمت و درصدهای بالا کار می‌کنند.</p>
+    <p class="tools-sub">با همان وزن، عیار، قیمت و درصدهای تب طلای نو و آب‌شده کار می‌کنند.</p>
 
     <details class="tool" id="toolChart">
       <summary>
@@ -292,7 +289,7 @@
         <div class="box"><input id="budget" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="۵۰٬۰۰۰٬۰۰۰"></div>
         <div class="ferr" id="budgetErr" role="alert" hidden></div>
         <div class="tool-out" id="budgetOut" aria-live="polite"></div>
-        <button type="button" class="link-btn tool-act" id="budgetUse" hidden>این وزن را در فرم بالا بگذار</button>
+        <button type="button" class="link-btn tool-act" id="budgetUse" hidden>این وزن را در تب محاسبه بگذار</button>
       </div>
     </details>
 
@@ -314,7 +311,7 @@
         <span class="tool-desc">اگر امروز بفروشی چقدر سود یا ضرر می‌کنی؟</span>
       </summary>
       <div class="tool-body">
-        <p class="tool-note">وزن و عیار طلایت را در فرم بالا وارد کن؛ قیمت امروز هم از همان‌جا می‌آید.</p>
+        <p class="tool-note">وزن و عیار طلایت را در تب محاسبه (طلای نو یا آب‌شده) وارد کن؛ قیمت امروز هم از همان‌جا می‌آید.</p>
         <label class="lbl" for="paid">مبلغی که موقع خرید پرداختی (تومان)</label>
         <div class="box"><input id="paid" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="۲۵٬۰۰۰٬۰۰۰"></div>
         <div class="ferr" id="paidErr" role="alert" hidden></div>
