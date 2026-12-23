@@ -430,6 +430,19 @@ h1{
 }
 .diff.is-zero b{color:var(--muted)}
 
+.share{
+  position:relative;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  width:100%;height:44px;margin-top:12px;
+  border:1px solid rgba(230,198,132,.3);border-radius:14px;
+  background:rgba(230,198,132,.08);color:var(--gold-hi);
+  font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  transition:background .2s ease,border-color .2s ease,opacity .2s ease;
+}
+.share svg{width:16px;height:16px}
+.share:hover{background:rgba(230,198,132,.14)}
+.share:disabled{opacity:.4;cursor:default}
+
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01ms!important;animation-duration:.01ms!important}
 }

@@ -91,7 +91,7 @@
     hint: $id('hint'), karatHint: $id('karatHint'),
     sell: $id('sell'), value: $id('value'), buy: $id('buy'),
     diff: $id('diff'), diffLbl: $id('diffLbl'), diffVal: $id('diffVal'),
-    clearAll: $id('clearAll'), rate: $id('rate'), rateVal: $id('rateVal'), refresh: $id('refresh')
+    clearAll: $id('clearAll'), share: $id('share'), rate: $id('rate'), rateVal: $id('rateVal'), refresh: $id('refresh')
   };
 
   /* ── محاسبه ────────────────────────────────────────────── */
@@ -275,6 +275,8 @@
       el.diffVal.textContent = tomans(0) + ' ' + t('unit.toman');
     }
 
+    el.share.disabled = !c.ready;
+
     /* «پاک کردن همه» فقط وقتی چیزی برای پاک‌کردن هست فعال است */
     el.clearAll.disabled = !hasInput();
 
@@ -310,6 +312,61 @@
     notice.until = 0;
     clearTimeout(notice.timer);
     paint();
+  }
+
+  /* ── اشتراک‌گذاری ───────────────────────────────────────── */
+
+  /* خلاصه‌ی متنی محاسبه برای فرستادن در پیام‌رسان */
+  function shareText() {
+    var c = calc();
+    var isMelted = S.type === 'melted';
+    var unitName = t(S.unit === 'mithqal' ? 'unit.mithqal' : 'unit.gram');
+    var weightText = G.toNumber(G.parseDecimal(S.weight).value);
+    var T = ' ' + t('unit.toman');
+    var lines = [
+      t('share.title'),
+      [t(isMelted ? 'type.melted' : 'type.new'), gramFmt.format(weightText) + ' ' + unitName, purityName(c.purity)].join(' · '),
+      t('share.perGram', { p: tomans(c.perGram) + T }) + ' (' + (S.mode === 'online' ? t('share.online', { src: net.source || 'tgju', time: net.time || '—' }) : t('share.manual')) + ')',
+      '',
+      t('share.value') + ': ' + tomans(c.value) + T
+    ];
+    if (!isMelted) lines.push(el.wageLbl.textContent + ': ' + tomans(c.wageAmt) + T);
+    lines.push(el.profitLbl.textContent + ': ' + tomans(c.profitAmt) + T);
+    if (!isMelted) lines.push(el.taxLbl.textContent + ': ' + tomans(c.taxAmt) + T);
+    lines.push('', t('share.sell') + ': ' + tomans(c.sell) + T, t('share.buy') + ': ' + tomans(c.buy) + T);
+    lines.push('', location.origin + '/');
+    return lines.join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error('copy failed'));
+    });
+  }
+
+  function share() {
+    if (!calc().ready) return;
+    var text = shareText();
+    if (navigator.share) {
+      navigator.share({ title: t('share.title'), text: text }).catch(function (e) {
+        /* بستن پنجره‌ی اشتراک خطا نیست؛ خطای واقعی به کپی برمی‌گردد */
+        if (e && e.name === 'AbortError') return;
+        copyText(text).then(function () { flash(t('flash.copied'), 2200); }, function () { flash(t('flash.copyFail'), 2600); });
+      });
+      return;
+    }
+    copyText(text).then(function () { flash(t('flash.copied'), 2200); }, function () { flash(t('flash.copyFail'), 2600); });
   }
 
   /* ── دریافت قیمت آنلاین ────────────────────────────────── */
@@ -410,6 +467,8 @@
     if (mode === 'online' && !net.price) loadOnline(false);
     paint();
   });
+
+  el.share.addEventListener('click', share);
 
   el.clearAll.addEventListener('click', function () {
     reset();
