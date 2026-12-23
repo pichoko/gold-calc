@@ -191,7 +191,71 @@
     };
   }
 
+  /* ── محاسبه‌ی برعکس از مبلغ فاکتور ─────────────────────────
+     با دانستن مبلغ نهایی، وزن، قیمت و درصد سود و مالیات، اجرتی که فروشنده حساب کرده:
+       فاکتور = ارزش + (اجرت + سود) × (۱ + مالیات)،  سود = (ارزش + اجرت) × درصد سود
+       ⇒ اجرت = ((فاکتور − ارزش) ÷ (۱ + مالیات) − ارزش × سود) ÷ (۱ + سود)
+     برای آب‌شده: کارمزد = (فاکتور − ارزش) ÷ ارزش */
+  function reverseInvoice(opts, invoice) {
+    var base = calculate(Object.assign({}, opts, { wage: '', wageMode: 'pct' }));
+    var inv = parseAmount(invoice);
+    var errors = Object.assign({}, base.errors);
+    delete errors.wage;
+    if (!inv.ok) errors.invoice = inv.error;
+    var V = base.valueExact;
+    var ready = Object.keys(errors).length === 0 && isPos(V) && isPos(inv.value);
+    if (!ready) return { ready: false, errors: errors };
+    var T = inv.value;
+    var p = div(parsePercent(opts.profit).value, F(100));
+    var out = { ready: true, errors: errors, melted: opts.type === 'melted', value: base.value };
+    if (out.melted) {
+      var c = div(sub(T, V), V);
+      out.pct = toNumber(mul(c, F(100)));
+      out.amount = round(sub(T, V));
+      out.below = c.n < 0n;
+      return out;
+    }
+    var t = div(parsePercent(opts.tax).value, F(100));
+    var W = div(sub(div(sub(T, V), add(ONE, t)), mul(V, p)), add(ONE, p));
+    out.wageAmt = round(W);
+    out.pct = toNumber(mul(div(W, V), F(100)));
+    out.perGram = round(div(W, base.grams));
+    out.below = W.n < 0n;
+    return out;
+  }
+
+  /* ── با این مبلغ چه وزنی می‌شود خرید؟ ─────────────────────
+     فاکتور با وزن خطی است؛ وزن = بودجه ÷ فاکتور یک واحد وزن.
+     جواب به ۰٫۰۰۱ پایین گرد می‌شود و با خود محاسبه چک می‌شود که از بودجه بیشتر نشود. */
+  function budgetWeight(opts, budget) {
+    var b = parseAmount(budget);
+    var unitOpts = Object.assign({}, opts, { weight: '1' });
+    var one = calculate(unitOpts);
+    var errors = Object.assign({}, one.errors);
+    delete errors.weight;
+    if (!b.ok) errors.budget = b.error;
+    if (Object.keys(errors).length || !one.ready || !isPos(b.value)) return { ready: false, errors: errors };
+    var g = toGrams(ONE, opts.unit);
+    var V1 = one.valueExact;
+    var W1 = opts.type === 'melted' ? ZERO
+      : opts.wageMode === 'toman' ? mul(g, parseAmount(opts.wage).value)
+      : pct(V1, parsePercent(opts.wage).value);
+    var P1 = pct(add(V1, W1), parsePercent(opts.profit).value);
+    var T1 = opts.type === 'melted' ? ZERO : pct(add(W1, P1), parsePercent(opts.tax).value);
+    var per = add(add(V1, W1), add(P1, T1));
+    var milli = floor(div(mul(b.value, F(1000)), per));
+    var res;
+    for (var guard = 0; guard < 5 && milli > 0n; guard++) {
+      res = calculate(Object.assign({}, opts, { weight: String(Number(milli) / 1000) }));
+      if (res.sell <= round(b.value)) break;
+      milli -= 1n;
+    }
+    if (milli <= 0n) return { ready: true, errors: errors, weight: 0, sell: 0n, left: round(b.value) };
+    return { ready: true, errors: errors, weight: Number(milli) / 1000, sell: res.sell, left: round(b.value) - res.sell };
+  }
+
   return {
+    reverseInvoice: reverseInvoice, budgetWeight: budgetWeight,
     F: F, add: add, sub: sub, mul: mul, div: div, pct: pct, whole: whole, round: round, floor: floor, toNumber: toNumber,
     toLatin: toLatin, parseDecimal: parseDecimal, parsePercent: parsePercent, parseAmount: parseAmount,
     UNITS: UNITS, purityRatio: purityRatio, isBase18: isBase18, toGrams: toGrams,

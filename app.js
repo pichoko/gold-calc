@@ -156,6 +156,8 @@
     paint();
   }
 
+  var paintHooks = [];
+
   function paint() {
     var online = S.mode === 'online';
     var hasWage = HAS_WAGE[S.type];
@@ -278,7 +280,7 @@
     el.share.disabled = !c.ready;
 
     /* «پاک کردن همه» فقط وقتی چیزی برای پاک‌کردن هست فعال است */
-    el.clearAll.disabled = !hasInput();
+    el.clearAll.disabled = !hasInput() && !toolHasInput();
 
     /* دکمه بروزرسانی */
     el.refresh.hidden = !(online || net.status === 'error');
@@ -291,6 +293,12 @@
       el.rateVal.textContent = tomans(net.price) + ' ' + t('unit.toman');
       el.rate.setAttribute('data-state', net.status === 'ok' ? 'ok' : 'stale');
     }
+  }
+
+  function toolHasInput() {
+    var ins = document.querySelectorAll('.tool-body input');
+    for (var i = 0; i < ins.length; i++) if (ins[i].value.trim()) return true;
+    return false;
   }
 
   function hasInput() {
@@ -588,6 +596,23 @@
   } catch (e) {}
 
   el.karat.value = S.karat;
+  /* ابزارهای پایین صفحه (tools.js) با هر تغییر ورودی دوباره حساب می‌شوند */
+  var basePaint = paint;
+  paint = function () { basePaint(); for (var i = 0; i < paintHooks.length; i++) paintHooks[i](); };
+
+  window.GoldApp = {
+    t: t, tomans: tomans, money: money, pctFmt: pctFmt, gramFmt: gramFmt, groupLive: groupLive,
+    setFieldError: setFieldError, flash: flash, purityName: purityName,
+    state: function () { return S; },
+    opts: function () {
+      return { weight: S.weight, unit: S.unit, karat: S.karat, type: S.type, wageMode: S.wageMode,
+        wage: S.wage, profit: S.profit, tax: S.tax, mode: S.mode,
+        price: S.mode === 'online' ? net.price : S.manual };
+    },
+    repaint: function () { paint(); },
+    onPaint: function (fn) { paintHooks.push(fn); fn(); }
+  };
+
   paint();
   loadOnline(false);
 

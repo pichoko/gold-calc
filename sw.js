@@ -4,7 +4,7 @@
  * قیمت آنلاین (/api/) هرگز کش نمی‌شود و هیچ ورودی کاربر ذخیره نمی‌شود.
  * با هر تغییر در فایل‌های برنامه، VERSION را یکی بالا ببرید.
  */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = 'goldcalc-' + VERSION;
 
 const SHELL = [
@@ -14,6 +14,7 @@ const SHELL = [
   '/calc.js',
   '/i18n.js',
   '/app.js',
+  '/tools.js',
   '/manifest.json',
   '/favicon.png',
   '/apple-touch-icon.png',

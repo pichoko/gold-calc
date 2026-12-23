@@ -207,6 +207,24 @@
     </button>
   </section>
 
+  <section class="tools" id="tools" aria-labelledby="toolsTitle">
+    <h2 class="tools-title" id="toolsTitle">ابزارها</h2>
+    <p class="tools-sub">با همان وزن، عیار، قیمت و درصدهای بالا کار می‌کنند.</p>
+
+    <details class="tool" id="toolReverse">
+      <summary>
+        <span class="tool-name">محاسبه‌ی برعکس از فاکتور</span>
+        <span class="tool-desc">فروشنده چقدر اجرت حساب کرده؟</span>
+      </summary>
+      <div class="tool-body">
+        <label class="lbl" for="invoice">مبلغ نهایی فاکتور (تومان)</label>
+        <div class="box"><input id="invoice" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="۲۵٬۰۰۰٬۰۰۰"></div>
+        <div class="ferr" id="invoiceErr" role="alert" hidden></div>
+        <div class="tool-out" id="reverseOut" aria-live="polite"></div>
+      </div>
+    </details>
+  </section>
+
   <footer class="app-footer">
     <a href="https://github.com/pichoko/gold-calc" target="_blank" rel="noopener noreferrer">مشاهدهٔ پروژه در گیت‌هاب</a>
     <p>مرسی که استفاده می‌کنی!</p>
@@ -221,6 +239,7 @@
 <script src="calc.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
+<script src="tools.js"></script>
 <script>
   /* نصب روی صفحه‌ی اصلی اندروید و بازشدن بدون اینترنت */
   if ('serviceWorker' in navigator) {

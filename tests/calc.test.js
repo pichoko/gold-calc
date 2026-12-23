@@ -132,3 +132,52 @@ test('اجرت مبلغی بیشتر از ۱۰۰ خطای درصد نمی‌ده
 test('اجرت مبلغی روی آب‌شده اعمال نمی‌شود', () => {
   assert.equal(s(run({ type: 'melted', weight: '1', wageMode: 'toman', wage: '1000000' }).wageAmt), '0');
 });
+
+test('برعکس: از مبلغ فاکتور درصد اجرت درمی‌آید', () => {
+  const base = { weight: '2', price: '10,000,000', profit: '7', tax: '10' };
+  const r = G.reverseInvoice(base, '25,071,000');
+  assert.equal(r.ready, true);
+  assert.ok(Math.abs(r.pct - 15) < 1e-9, 'pct ' + r.pct);
+  assert.equal(s(r.wageAmt), '3000000');
+  assert.equal(s(r.perGram), '1500000');
+  assert.equal(r.below, false);
+});
+
+test('برعکس: روند معکوس با اعداد دلخواه به همان فاکتور برمی‌گردد', () => {
+  const base = { weight: '3.47', price: '9,876,543', profit: '5', tax: '9' };
+  const sell = run(Object.assign({ wage: '18.5' }, base)).sell;
+  const r = G.reverseInvoice(base, String(sell));
+  assert.ok(Math.abs(r.pct - 18.5) < 0.001, 'pct ' + r.pct);
+});
+
+test('برعکس: آب‌شده، کارمزد و فاکتور کمتر از ارزش طلا', () => {
+  const m = G.reverseInvoice({ type: 'melted', weight: '1', price: '10000000' }, '10100000');
+  assert.ok(Math.abs(m.pct - 1) < 1e-9);
+  assert.equal(s(m.amount), '100000');
+  assert.equal(G.reverseInvoice({ weight: '1', price: '10000000' }, '9000000').below, true);
+});
+
+test('برعکس: ورودی ناقص یا نادرست آماده نیست', () => {
+  assert.equal(G.reverseInvoice({ weight: '', price: '10000000' }, '1000').ready, false);
+  assert.equal(G.reverseInvoice({ weight: '1', price: '10000000' }, 'abc').errors.invoice, 'format');
+});
+
+test('بودجه: بیشترین وزنی که از بودجه بیشتر نمی‌شود', () => {
+  const base = { price: '10,000,000', wage: '15', profit: '7', tax: '10' };
+  const r = G.budgetWeight(base, '25,071,000');
+  assert.equal(r.weight, 2);
+  assert.equal(s(r.left), '0');
+  const r2 = G.budgetWeight(base, '30,000,000');
+  assert.ok(r2.sell <= 30000000n);
+  assert.ok(run(Object.assign({ weight: String(r2.weight + 0.001) }, base)).sell > 30000000n);
+});
+
+test('بودجه: به مثقال، اجرت مبلغی و آب‌شده', () => {
+  const r = G.budgetWeight({ price: '10000000', unit: 'mithqal' }, '46080000');
+  assert.equal(r.weight, 1);
+  const w = G.budgetWeight({ price: '10000000', wageMode: 'toman', wage: '1000000' }, '22000000');
+  assert.equal(w.weight, 2);
+  const m = G.budgetWeight({ type: 'melted', price: '10000000', profit: '1', wage: '50' }, '10100000');
+  assert.equal(m.weight, 1);
+  assert.equal(G.budgetWeight({ price: '10000000' }, '5000').weight, 0);
+});
