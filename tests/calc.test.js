@@ -181,3 +181,30 @@ test('بودجه: به مثقال، اجرت مبلغی و آب‌شده', () =>
   assert.equal(m.weight, 1);
   assert.equal(G.budgetWeight({ price: '10000000' }, '5000').weight, 0);
 });
+
+test('مقایسه: ارزان‌ترین پیشنهاد و اختلاف بقیه', () => {
+  const base = { weight: '2', price: '10000000', tax: '10' };
+  const r = G.compareOffers(base, [{ wage: '15', profit: '7' }, { wage: '12', profit: '10' }, { wage: '', profit: '' }]);
+  assert.equal(r.ready, true);
+  assert.equal(s(r.rows[0].sell), '25071000');
+  // 2,400,000 wage; profit 2,240,000; tax 464,000 → 25,104,000
+  assert.equal(s(r.rows[1].sell), '25104000');
+  assert.equal(r.best, 0);
+  assert.equal(s(r.rows[1].extra), '33000');
+  assert.equal(r.rows[2].ready, false);
+});
+
+test('مقایسه: کمتر از دو پیشنهاد کامل آماده نیست و خطا پیشنهاد را کنار می‌گذارد', () => {
+  const base = { weight: '1', price: '10000000' };
+  assert.equal(G.compareOffers(base, [{ wage: '10' }, {}]).ready, false);
+  const r = G.compareOffers(base, [{ wage: '10' }, { wage: '150' }, { wage: '9' }]);
+  assert.equal(r.rows[1].ready, false);
+  assert.equal(r.rows[1].errors.wage, 'max100');
+  assert.equal(r.best, 2);
+});
+
+test('مقایسه: آب‌شده با کارمزد', () => {
+  const r = G.compareOffers({ type: 'melted', weight: '1', price: '10000000' }, [{ profit: '1' }, { profit: '0.5', wage: '20' }]);
+  assert.equal(r.best, 1);
+  assert.equal(s(r.rows[1].sell), '10050000');
+});

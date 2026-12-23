@@ -85,4 +85,98 @@
     onClear(function () { input.value = ''; A.repaint(); });
     A.onPaint(update);
   })();
+
+  /* ── مقایسه‌ی پیشنهاد فروشنده‌ها ── */
+  (function () {
+    var box = $id('offers'), addBtn = $id('offerAdd'), out = $id('compareOut');
+    if (!box) return;
+    var MAX = 4, offers = [];
+
+    function field(cls, labelKey, mode) {
+      var lab = document.createElement('label');
+      lab.className = cls;
+      var span = document.createElement('span');
+      span.setAttribute('data-k', labelKey);
+      span.textContent = t(labelKey);
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.autocomplete = 'off';
+      inp.setAttribute('inputmode', mode);
+      lab.appendChild(span);
+      lab.appendChild(inp);
+      return lab;
+    }
+
+    function addOffer() {
+      if (offers.length >= MAX) return;
+      var n = offers.length + 1;
+      var row = document.createElement('div');
+      row.className = 'offer';
+      var name = field('o-name', 'cmp.name', 'text');
+      name.querySelector('input').placeholder = t('cmp.shop', { n: A.money.format(n) });
+      var wage = field('o-wage', 'cmp.wage', 'decimal');
+      var profit = field('o-profit', 'cmp.profit', 'decimal');
+      var res = document.createElement('div');
+      res.className = 'offer-res';
+      row.appendChild(name); row.appendChild(wage); row.appendChild(profit); row.appendChild(res);
+      box.appendChild(row);
+      var o = { row: row, name: name.querySelector('input'), wage: wage.querySelector('input'), wageLab: wage,
+                profit: profit.querySelector('input'), profitLab: profit.querySelector('span'), res: res };
+      [o.name, o.wage, o.profit].forEach(function (inp) { inp.addEventListener('input', A.repaint); });
+      offers.push(o);
+      addBtn.hidden = offers.length >= MAX;
+    }
+
+    function update() {
+      /* اجرت پیشنهادها همیشه درصدی است، حتی اگر فرم بالا روی «تومان» باشد */
+      var opts = Object.assign(A.opts(), { wageMode: 'pct' });
+      var melted = opts.type === 'melted';
+      var r = G.compareOffers(opts, offers.map(function (o) {
+        return { wage: melted ? '' : o.wage.value, profit: o.profit.value };
+      }));
+      var base = G.calculate(Object.assign({}, opts, { wage: '', profit: '' }));
+      var baseReady = !Object.keys(base.errors).filter(function (k) { return k !== 'wage' && k !== 'profit'; }).length && base.ready;
+
+      offers.forEach(function (o, i) {
+        var row = r.rows[i];
+        o.row.classList.toggle('is-melted', melted);
+        o.wageLab.hidden = melted;
+        var pk = melted ? 'cmp.commission' : 'cmp.profit';
+        if (o.profitLab.getAttribute('data-k') !== pk) { o.profitLab.setAttribute('data-k', pk); o.profitLab.textContent = t(pk); }
+        o.wage.setAttribute('aria-invalid', row.errors.wage && !melted ? 'true' : 'false');
+        o.profit.setAttribute('aria-invalid', row.errors.profit ? 'true' : 'false');
+        var isBest = r.ready && r.best === i;
+        o.row.classList.toggle('is-best', isBest);
+        var html = '';
+        if (row.filled && (row.errors.wage && !melted || row.errors.profit)) html = '<span class="bad">' + esc(t('cmp.invalid')) + '</span>';
+        else if (row.ready) {
+          var tag = isBest ? '<span class="tag">' + esc(t('cmp.best')) + '</span>'
+            : r.ready && row.extra > 0n ? '<span class="more">' + esc(t('cmp.more', { a: T(row.extra) })) + '</span>'
+            : r.ready ? '<span class="tag">' + esc(t('cmp.same')) + '</span>' : '<span></span>';
+          html = tag + '<b>' + esc(T(row.sell)) + '</b>';
+        }
+        setOut(o.res, html);
+      });
+
+      var anyFilled = r.rows.some(function (x) { return x.filled; });
+      if (anyFilled && !baseReady) return setOut(out, needInputs());
+      if (anyFilled && !r.ready) return setOut(out, esc(t('cmp.needTwo')));
+      if (!r.ready) return setOut(out, '');
+      var bestOffer = offers[r.best];
+      var bestName = bestOffer.name.value.trim() || bestOffer.name.placeholder;
+      var maxExtra = 0n;
+      r.rows.forEach(function (x) { if (x.ready && x.extra > maxExtra) maxExtra = x.extra; });
+      setOut(out, maxExtra > 0n
+        ? esc(t('cmp.summary', { name: bestName, a: T(maxExtra) }))
+        : esc(t('cmp.allSame')));
+    }
+
+    addBtn.addEventListener('click', function () { addOffer(); A.repaint(); offers[offers.length - 1].wage.focus(); });
+    onClear(function () {
+      offers.forEach(function (o) { o.name.value = ''; o.wage.value = ''; o.profit.value = ''; });
+      A.repaint();
+    });
+    addOffer(); addOffer();
+    A.onPaint(update);
+  })();
 })();

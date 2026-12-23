@@ -254,7 +254,30 @@
     return { ready: true, errors: errors, weight: Number(milli) / 1000, sell: res.sell, left: round(b.value) - res.sell };
   }
 
+  /* ── مقایسه‌ی پیشنهاد چند فروشنده ─────────────────────────
+     هر پیشنهاد اجرت و سود خودش را دارد؛ وزن، عیار، قیمت و مالیات از فرم اصلی می‌آید.
+     برای آب‌شده «سود» همان کارمزد است و اجرت نادیده گرفته می‌شود. */
+  function compareOffers(opts, offers) {
+    var rows = [], best = -1;
+    for (var i = 0; i < offers.length; i++) {
+      var o = offers[i] || {};
+      var filled = String(o.wage || '').trim() !== '' || String(o.profit || '').trim() !== '';
+      var r = calculate(Object.assign({}, opts, { wage: o.wage, profit: o.profit }));
+      var row = { index: i, filled: filled, errors: r.errors, ready: filled && r.ready, sell: r.sell };
+      rows.push(row);
+      if (row.ready && (best < 0 || row.sell < rows[best].sell)) best = i;
+    }
+    var readyCount = 0;
+    for (var j = 0; j < rows.length; j++) {
+      if (!rows[j].ready) continue;
+      readyCount++;
+      rows[j].extra = rows[j].sell - rows[best].sell;
+    }
+    return { rows: rows, best: best, ready: readyCount >= 2 };
+  }
+
   return {
+    compareOffers: compareOffers,
     reverseInvoice: reverseInvoice, budgetWeight: budgetWeight,
     F: F, add: add, sub: sub, mul: mul, div: div, pct: pct, whole: whole, round: round, floor: floor, toNumber: toNumber,
     toLatin: toLatin, parseDecimal: parseDecimal, parsePercent: parsePercent, parseAmount: parseAmount,
