@@ -3,21 +3,20 @@
   'use strict';
 
   /* ── واژه‌نامه ─────────────────────────────────────────────
-     محاسبه برای طلای نو:
+     طلای نو:
        ارزش طلا       = وزن × قیمت هر گرم همان عیار
        اجرت           = ارزش طلا × درصد اجرت
        سود فروشنده    = (ارزش طلا + اجرت) × درصد سود
        مالیات         = (اجرت + سود) × درصد مالیات
        قیمت فروش      = ارزش طلا + اجرت + سود + مالیات
 
-     محاسبه برای آب‌شده:
+     آب‌شده:
        کارمزد         = ارزش طلا × درصد کارمزد
        قیمت فروش      = ارزش طلا + کارمزد (بدون اجرت و مالیات)
 
      قیمت خرید از شما = ارزش طلا
      هر درصدی که صفر باشد سهمش صفر می‌شود و به جمع اضافه نمی‌شود.
   ───────────────────────────────────────────────────────── */
-
   var HAS_WAGE = { new: true, melted: false };
 
   var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
@@ -47,6 +46,11 @@
     return toLatin(value).trim() === '' ? num(sample) : num(value);
   }
 
+  function clampPct(n) {
+    return Math.min(Math.max(n, 0), 100);
+  }
+
+  /* ── قالب‌بندی اعداد ── */
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
   var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
   var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -113,35 +117,46 @@
 
   /* ── محاسبه ────────────────────────────────────────────── */
 
-  function calc() {
-    var karat = Number(S.karat) || 18;
-    var manual = S.mode !== 'online';
-    var base = manual ? num(S.manual) : net.price;
-    /* قیمت دستی همان قیمت هر گرمِ عیار انتخاب‌شده است و تبدیل نمی‌خورد؛
-       نرخ آنلاین همیشه ۱۸ عیار است و بر اساس عیار انتخاب‌شده تبدیل می‌شود */
-    var perGram = manual ? base : base * karat / 18;
-    var weight = num(S.weight);
-    var value = weight * perGram;
-    var isMelted = S.type === 'melted';
-    var priced = HAS_WAGE[S.type];          /* اجرت فقط برای طلای نو */
-    var pct = priced ? pctOf(S.wage, SAMPLE.wage) : 0;
-    var profitPct = pctOf(S.profit, SAMPLE.profit);
-    var taxPct = isMelted ? 0 : pctOf(S.tax, SAMPLE.tax);
+  /* ورودی‌ها و نتیجه بدون دست‌زدن به DOM؛ در حالت آنلاین قیمت پایه ۱۸ عیار
+     است و بر اساس عیار تبدیل می‌شود، در حالت دستی همان قیمت هر گرمِ عیار
+     انتخاب‌شده است. درصدها بین ۰ تا ۱۰۰ محدود می‌شوند.
 
-    /* هر جزء به تومان کامل گرد می‌شود و جمع از همان جزءهای گردشده ساخته می‌شود
-       تا ردیف‌های تفکیک‌شده دقیقاً با مبلغ نهایی بخوانند */
+     هر جزء به تومان کامل گرد می‌شود و جمع از همان جزء‌های گردشده ساخته
+     می‌شود تا ردیف‌های تفکیک‌شده دقیقاً با مبلغ نهایی بخوانند. */
+  function calculateGold(opts) {
+    var karat = Number(opts.karat) || 18;
+    var manual = opts.mode !== 'online';
+    var base = manual ? num(opts.price) : (Number(opts.price) || 0);
+    var perGram = manual ? base : base * karat / 18;
+    var weight = num(opts.weight);
+    var value = weight * perGram;
+    var isMelted = opts.type === 'melted';
+    var priced = HAS_WAGE[opts.type];
+    var pct = priced ? clampPct(pctOf(opts.wage, SAMPLE.wage)) : 0;
+    var profitPct = clampPct(pctOf(opts.profit, SAMPLE.profit));
+    var taxPct = isMelted ? 0 : clampPct(pctOf(opts.tax, SAMPLE.tax));
+
     var gold = Math.round(value);
     var wageAmt = Math.round(value * pct / 100);
     var profitAmt = Math.round((value + wageAmt) * profitPct / 100);
     var taxAmt = isMelted ? 0 : Math.round((wageAmt + profitAmt) * taxPct / 100);
 
     return {
-      karat: karat, perGram: perGram, weight: weight, value: gold, pct: pct,
-      profitPct: profitPct, taxPct: taxPct,
+      karat: karat, perGram: perGram, weight: weight, value: gold,
+      pct: pct, profitPct: profitPct, taxPct: taxPct,
       wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
       sell: gold + wageAmt + profitAmt + taxAmt, buy: gold,
       ready: weight > 0 && perGram > 0
     };
+  }
+
+  function calc() {
+    return calculateGold({
+      weight: S.weight, karat: S.karat, type: S.type,
+      wage: S.wage, profit: S.profit, tax: S.tax,
+      price: S.mode === 'online' ? net.price : S.manual,
+      mode: S.mode
+    });
   }
 
   /* ── رندر ──────────────────────────────────────────────── */
