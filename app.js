@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /* محاسبه‌گر طلا — منطق محاسبه و دریافت قیمت لحظه‌ای */
 (function () {
   'use strict';
@@ -35,6 +36,43 @@
     }).replace(/٫/g, '.').replace(/٬/g, ',');
   }
 
+=======
+/*-------------------- GOLD-CALC FIXED v2.0 --------------------*/
+(function () {
+  'use strict';
+
+  /* ========== CONSTANTS & DEFAULTS ========== */
+  var HAS_WAGE = { new: true, melted: false };
+  
+  var DEFAULTS = { 
+    type: 'new', weight: '', karat: '18', 
+    wage: '', profit: '', tax: '', 
+    mode: 'online', manual: '' 
+  };
+  
+  var SAMPLE = { wage: '15', profit: '7', tax: '10' };
+  
+  var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+  /* ========== UTILITY FUNCTIONS ========== */
+
+  /**
+   * Convert Persian/Arabic digits to Latin
+   */
+  function toLatin(value) {
+    return String(value == null ? '' : value)
+      .replace(/[۰-۹٠-٩]/g, function (ch) {
+        var i = FA_DIGITS.indexOf(ch);
+        return i > -1 ? String(i) : String(AR_DIGITS.indexOf(ch));
+      })
+      .replace(/٫/g, '.').replace(/,\,/g, ',');
+  }
+
+  /**
+   * Parse input to number, return 0 for invalid
+   */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   function num(value) {
     var normalized = toLatin(value).trim().replace(/[,\s]/g, '');
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return 0;
@@ -42,11 +80,18 @@
     return isFinite(n) ? n : 0;
   }
 
+<<<<<<< HEAD
   /* فیلد خالی یعنی «عدد نمونه»؛ عدد صفرِ واردشده یعنی واقعاً صفر */
+=======
+  /**
+   * Get percentage from value or use sample
+   */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   function pctOf(value, sample) {
     return toLatin(value).trim() === '' ? num(sample) : num(value);
   }
 
+<<<<<<< HEAD
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
   var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
   var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -56,18 +101,44 @@
   function $id(id) { return document.getElementById(id); }
 
   /* جداکننده هزارگان هم‌زمان با تایپ و پاک‌کردن، بدون پریدن نشانگر */
+=======
+  /* ========== NUMBER FORMATTING ========== */
+  var moneyFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
+  var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+  var groupedFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  var clock = new Intl.DateTimeFormat('fa-IR', { 
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23' 
+  });
+
+  function tomans(n) { return moneyFmt.format(Math.round(n)); }
+  function $(id) { return document.getElementById(id); }
+
+  /* ========== LIVE GROUPING WITH CURSOR FIX ========== */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   function groupLive(input) {
     var before = input.value;
     var caret = input.selectionStart;
     var from = caret == null ? before.length : caret;
+<<<<<<< HEAD
     var digitsBefore = (toLatin(before.slice(0, from)).match(/\d/g) || []).length;
 
     var digits = toLatin(before).replace(/\D/g, '');
     var next = digits ? grouped.format(Number(digits)) : '';
+=======
+
+    /* Count digits before caret */
+    var digitsBefore = (toLatin(before.slice(0, from)).match(/\d/g) || []).length;
+
+    /* Remove non-digits, format */
+    var digits = toLatin(before).replace(/\D/g, '');
+    var next = digits ? groupedFmt.format(Number(digits)) : '';
+
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
     if (next === before) return;
 
     input.value = next;
 
+<<<<<<< HEAD
     var pos = 0;
     if (digitsBefore > 0) {
       var seen = 0;
@@ -85,11 +156,28 @@
   /* ── وضعیت ─────────────────────────────────────────────── */
 
   /* هیچ‌چیز ذخیره نمی‌شود؛ هر بار که برنامه باز شود از همین پیش‌فرض‌ها شروع می‌شود */
+=======
+    /* Restore cursor based on DIGIT count, not character position */
+    var pos = 0, seen = 0;
+    for (var i = 0; i < next.length && seen < digitsBefore; i++) {
+      if (/\d/.test(next.charAt(i))) {
+        seen++;
+        pos = i + 1;
+      }
+    }
+    if (seen < digitsBefore) pos = next.length;
+
+    try { input.setSelectionRange(pos, pos); } catch (e) {}
+  }
+
+  /* ========== STATE MANAGEMENT ========== */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   var S = Object.assign({}, DEFAULTS);
   if (!(S.type in HAS_WAGE)) S.type = 'new';
   if (S.mode !== 'manual') S.mode = 'online';
   if (S.karat == null) S.karat = '18';
 
+<<<<<<< HEAD
   /* قیمت شبکه و ورودی‌ها فقط در حافظه‌ی همین صفحه می‌مانند */
   var net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
   /* پیام کوتاه بعد از بروزرسانی دستی */
@@ -428,6 +516,162 @@
 
   el.karat.addEventListener('change', function () { S.karat = el.karat.value; paint(); });
 
+=======
+  var net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
+  var notice = { text: '', until: 0, timer: 0 };
+
+  var el = {
+    segType: $('#segType'), segMode: $('#segMode'),
+    weight: $('#weight'), karat: $('#karat'), wage: $('#wage'), price: $('#price'),
+    profit: $('#profit'), tax: $('#tax'),
+    sell: $('#sell'), value: $('#value'),
+    wageAmt: $('#wageAmt'), profitAmt: $('#profitAmt'), taxAmt: $('#taxAmt'),
+    buy: $('#buy'), diffVal: $('#diffVal')
+  };
+
+  /* ========== MODE BUTTON UI ========== */
+  function updateModeButton(mode) {
+    var buttons = el.segMode.querySelectorAll('button');
+    buttons.forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.mode === mode);
+    });
+  }
+
+  /* ========== FLASH MESSAGE ========== */
+  function flash(text, duration) {
+    notice.text = text;
+    notice.until = Date.now() + (duration || 3000);
+    clearTimeout(notice.timer);
+    notice.timer = setTimeout(function () {
+      notice.text = '';
+    }, duration || 3000);
+  }
+
+  /* ========== PURE CALCULATION ENGINE ========== */
+  /**
+   * Calculate gold price - pure function, no DOM dependency
+   * @param {Object} opts - Calculation options
+   * @returns {Object} Calculation results
+   */
+  function calculateGold(opts) {
+    var weight = num(opts.weight) || 0;
+    var karat = num(opts.karat) || 18;
+    var type = opts.type || 'new';
+    var wage = Math.min(Math.max(num(opts.wage) || 0, 0), 100);
+    var profit = Math.min(Math.max(num(opts.profit) || 0, 0), 100);
+    var tax = Math.min(Math.max(num(opts.tax) || 0, 0), 100);
+    var basePrice = num(opts.price) || 0;
+    var mode = opts.mode || 'online';
+
+    /* Purity factor based on 18k reference */
+    var purityFactor = karat / 18;
+
+    /* Gold value (pure gold weight × price per gram × purity) */
+    var goldValue = weight * basePrice * purityFactor;
+
+    var result = {
+      weight: weight,
+      karat: karat,
+      type: type,
+      goldValue: goldValue,
+      wage: wage,
+      profit: profit,
+      tax: tax,
+      mode: mode,
+      goldValueStr: tomans(goldValue)
+    };
+
+    if (type === 'new') {
+      /* NEW GOLD CALCULATIONS */
+      var wageAmt = goldValue * (wage / 100);
+      var profitAmt = (goldValue + wageAmt) * (profit / 100);
+      var taxAmt = (wageAmt + profitAmt) * (tax / 100);
+      var sell = goldValue + wageAmt + profitAmt + taxAmt;
+      var buy = goldValue;
+
+      result.wageAmt = wageAmt;
+      result.profitAmt = profitAmt;
+      result.taxAmt = taxAmt;
+      result.sell = sell;
+      result.buy = buy;
+      result.sellStr = tomans(sell);
+      result.buyStr = tomans(buy);
+      result.diff = sell - buy;
+      result.diffStr = tomans(sell - buy);
+    } else {
+      /* MELTED/GOLF-CALCULATED */
+      var workmanship = goldValue * (wage / 100);
+      result.wageAmt = workmanship;
+      result.profitAmt = 0;
+      result.taxAmt = 0;
+      result.sell = goldValue + workmanship;
+      result.buy = goldValue;
+      result.sellStr = tomans(goldValue + workmanship);
+      result.buyStr = tomans(goldValue);
+      result.diff = workmanship;
+      result.diffStr = tomans(workmanship);
+    }
+
+    return result;
+  }
+
+  /* ========== EVENT HANDLERS ========== */
+
+  /* Type selection (new/melted) */
+  el.segType.addEventListener('click', function (e) {
+    if (e.target.tagName === 'BUTTON') {
+      S.type = e.target.dataset.type;
+      var buttons = el.segType.querySelectorAll('button');
+      buttons.forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.dataset.type === S.type);
+      });
+      paint();
+    }
+  });
+
+  /* Mode selection (online/manual) */
+  el.segMode.addEventListener('change', function (e) {
+    if (e.target.tagName === 'BUTTON') {
+      S.mode = e.target.dataset.mode;
+      if (S.mode === 'online') {
+        S.manual = '';
+        el.price.value = '';
+      }
+      updateModeButton(S.mode);
+      paint();
+    }
+  });
+
+  /* Weight input - with debounced groupLive */
+  el.weight.addEventListener('input', function () {
+    S.weight = el.weight.value;
+    groupLive(el.weight);
+    paint();
+  });
+
+  /* Wage input */
+  el.wage.addEventListener('input', function () {
+    S.wage = el.wage.value;
+    groupLive(el.wage);
+    paint();
+  });
+
+  /* Profit input */
+  el.profit.addEventListener('input', function () {
+    S.profit = el.profit.value;
+    groupLive(el.profit);
+    paint();
+  });
+
+  /* Tax input */
+  el.tax.addEventListener('input', function () {
+    S.tax = el.tax.value;
+    groupLive(el.tax);
+    paint();
+  });
+
+  /* Price input - manual mode */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   el.price.addEventListener('input', function () {
     if (S.mode !== 'manual') return;
     groupLive(el.price);
@@ -438,6 +682,7 @@
   el.price.addEventListener('blur', function () {
     if (S.mode !== 'manual') return;
     var v = num(el.price.value);
+<<<<<<< HEAD
     S.manual = v > 0 ? grouped.format(v) : '';
     paint();
   });
@@ -456,6 +701,176 @@
   /* در بازگشت از پس‌زمینه پس از دو دقیقه بازنشانی می‌شود؛
      مرورگر قفل دستگاه را از جابه‌جایی بین برنامه‌ها تشخیص نمی‌دهد. */
   var LOCK_AFTER = 120000;
+=======
+    S.manual = v > 0 ? groupedFmt.format(v) : '';
+    paint();
+  });
+
+  /* Karat change */
+  el.karat.addEventListener('change', function () {
+    S.karat = el.karat.value;
+    paint();
+  });
+
+  /* Clear on focus */
+  function clearOnFocus(input, defaultVal) {
+    input.addEventListener('focus', function () {
+      if (input.value === defaultVal || input.value === '') {
+        input.value = '';
+        input.style.color = ''; /* or default color */
+      }
+    });
+    input.addEventListener('blur', function () {
+      if (input.value === '') {
+        input.value = defaultVal;
+        input.style.color = '#8d8d97';
+      }
+    });
+  }
+
+  clearOnFocus(el.weight, 'weight');
+  clearOnFocus(el.wage, 'wage');
+  clearOnFocus(el.profit, 'profit');
+  clearOnFocus(el.tax, 'tax');
+
+  /* ========== API: ONLINE PRICE FETCH ========== */
+  async function loadOnline(fresh) {
+    /* Cancel pending timeout if any */
+    if (net.timer) {
+      clearTimeout(net.timer);
+      net.timer = 0;
+    }
+
+    if (net.busy && !fresh) {
+      flash('در حال بروزرسانی...', 2000);
+      return;
+    }
+
+    net.busy = true;
+    net.status = 'loading';
+    net.at = Date.now();
+
+    /* UI state */
+    el.rate.style.display = 'flex';
+    el.rate.setAttribute('data-state', 'loading');
+
+    try {
+      var quote = null;
+      var apiKey = process.env.ARZDIGITAL_API_KEY;
+
+      /* Try ArzDigital first */
+      if (apiKey) {
+        var apiRes = await fetch('https://api.arzdigital.com/v1/prices?slugs=gold-gerami-18', {
+          headers: {
+            'accept': 'application/json',
+            'x-api-key': apiKey,
+            'user-agent': 'Mozilla/5.0 (compatible; gold-calc/1.0)'
+          }
+        });
+
+        if (apiRes.ok) {
+          var apiData = await apiRes.json();
+          if (apiData && apiData['gold-gerami-18']) {
+            var irt = Math.round(Number(apiData['gold-gerami-18'].price_irt));
+            if (irt > 1000) {
+              quote = {
+                toman: irt,
+                time: new Date(apiData['gold-gerami-18'].updated_at).toLocaleTimeString('fa-IR'),
+                updatedAt: apiData['gold-gerami-18'].updated_at,
+                source: 'ArzDigital'
+              };
+            }
+          }
+        }
+      }
+
+      /* Fallback to TGJU */
+      if (!quote) {
+        /* Widget API */
+        var widgetRes = await fetch('https://api.tgju.org/v1/widget/tmp?keys=Geram18&lang=fa&response_type=json', {
+          headers: { 'accept': 'application/json', 'pragma': 'no-cache', 'cache-control': 'no-cache' }
+        });
+
+        if (widgetRes.ok) {
+          var widgetData = await widgetRes.json();
+          var item = widgetData.response && widgetData.response.indicators && widgetData.response.indicators[0];
+          if (item) {
+            var rial = parseInt(String(item.p).replace(/\D/g, '')) || 0;
+            if (rial >= 1000) {
+              quote = {
+                toman: Math.round(rial / 10),
+                time: item.t || null,
+                updatedAt: item.updated_at || null,
+                source: 'tgju.org'
+              };
+            }
+          }
+        }
+      }
+
+      /* Table API fallback */
+      if (!quote) {
+        var tableRes = await fetch('https://api.tgju.org/v1/market/indicator/summary-table-data/geram18', {
+          headers: { 'accept': 'application/json', 'pragma': 'no-cache', 'cache-control': 'no-cache' }
+        });
+
+        if (tableRes.ok) {
+          var tableData = await tableRes.json();
+          var row = tableData.data && tableData.data[0];
+          if (row) {
+            var rial = parseInt(String(row[0]).replace(/\D/g, '')) || 0;
+            if (rial >= 1000) {
+              quote = {
+                toman: Math.round(rial / 10),
+                time: null,
+                updatedAt: null,
+                source: 'tgju.org'
+              };
+            }
+          }
+        }
+      }
+
+      if (!quote) throw new Error('No price data');
+
+      /* Update network state */
+      net.price = quote.toman;
+      net.time = quote.time || '—';
+      net.status = 'ok';
+      net.updatedAt = quote.updatedAt;
+
+      /* Paint results */
+      paint();
+
+      /*flash('بروزرسانی شد: ' + net.time, 2500);*/
+
+    } catch (err) {
+      console.error('Gold price error:', err);
+      net.status = 'error';
+      net.price = 0;
+      flash('بروزرسانی ناموفق بود - دوباره بزنید', 3000);
+      /* Retry after 5 seconds on error */
+      net.timer = setTimeout(function () { loadOnline(true); }, 5000);
+    } finally {
+      net.busy = false;
+    }
+  }
+
+  /* Refresh button */
+  el.refresh.addEventListener('click', function () {
+    if (S.mode !== 'online' && net.status === 'error') S.mode = 'online';
+    loadOnline(true);
+  });
+
+  /* Auto-update every 90 seconds (with visibility check) */
+  net.updateInterval = setInterval(function () {
+    if (S.mode === 'online' && document.visibilityState === 'visible') {
+      loadOnline(false);
+    }
+  }, 90000);
+
+  /* Visibility change handling */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
@@ -463,20 +878,73 @@
     } else {
       var away = hiddenAt ? Date.now() - hiddenAt : 0;
       hiddenAt = 0;
+<<<<<<< HEAD
       if (away >= LOCK_AFTER) reset();
+=======
+      /* Reset after 2 minutes in background */
+      if (away >= 120000) reset();
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
       if (S.mode === 'online' && Date.now() - net.at > 45000) loadOnline(true, false);
     }
   });
 
+<<<<<<< HEAD
   /* رویدادهای خروج ممکن است هنگام بستن برنامه در همه مرورگرها اجرا نشوند. */
   window.addEventListener('pagehide', reset);
   window.addEventListener('beforeunload', reset);
 
   /* اگر مرورگر صفحه را از حافظه برگرداند (بدون بازشدن تازه) هم مثل بار اول شروع می‌کنیم */
+=======
+  /* Keyboard handling */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') e.target.blur();
+  });
+
+  /* Resize/orientation */
+  window.addEventListener('resize', placeThumbs);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(placeThumbs, 120);
+  });
+
+  /* Font loading */
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(placeThumbs).catch(function () {});
+  }
+
+  /* ========== RESET FUNCTION ========== */
+  function reset() {
+    S = Object.assign({}, DEFAULTS);
+    if (!(S.type in HAS_WAGE)) S.type = 'new';
+    if (S.mode !== 'manual') S.mode = 'online';
+    if (S.karat == null) S.karat = '18';
+
+    net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
+    notice = { text: '', until: 0, timer: 0 };
+
+    /* Reset form */
+    el.weight.value = S.weight;
+    el.wage.value = S.wage;
+    el.profit.value = S.profit;
+    el.tax.value = S.tax;
+    el.karat.value = S.karat;
+    S.manual = '';
+    el.price.value = '';
+
+    paint();
+    loadOnline(false);
+
+    requestAnimationFrame(placeThumbs);
+  }
+
+  /* Page show/hide */
+  window.addEventListener('pagehide', reset);
+  window.addEventListener('beforeunload', reset);
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) reset();
   });
 
+<<<<<<< HEAD
   /* بروزرسانی خودکار: هر ۹۰ ثانیه، بی‌صدا و بدون چرخش آیکون */
   setInterval(function () {
     if (S.mode === 'online' && document.visibilityState === 'visible') loadOnline(true, false);
@@ -485,11 +953,19 @@
   /* ── شروع ──────────────────────────────────────────────── */
 
   /* نسخه‌های قبلی ورودی‌ها را در همین مرورگر ذخیره می‌کردند؛ آن داده‌ی قدیمی یک بار پاک می‌شود */
+=======
+  /* ========== INITIALIZATION ========== */
+  /* Clear old storage versions */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   try {
     localStorage.removeItem('goldcalc.v1');
     localStorage.removeItem('goldcalc.v2');
   } catch (e) {}
 
+<<<<<<< HEAD
+=======
+  /* Initialize elements */
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
   if (!el.karat.querySelector('option[value="' + S.karat + '"]')) S.karat = '18';
   el.weight.value = S.weight;
   el.wage.value = S.wage;
@@ -497,9 +973,21 @@
   el.tax.value = S.tax;
   el.karat.value = S.karat;
 
+<<<<<<< HEAD
   paint();
   loadOnline(false);
 
   /* برای اطمینان از جای‌گیری درست، بعد از اولین رنگ‌آمیزی دوباره محاسبه شود */
   requestAnimationFrame(placeThumbs);
 })();
+=======
+  /* Initial paint and load */
+  paint();
+  loadOnline(false);
+
+  /* Layout on first paint */
+  requestAnimationFrame(placeThumbs);
+
+})();
+/*-------------------- END GOLD-CALC FIXED v2.0 --------------------*/
+>>>>>>> 097c253 (gold-calc v2.0: Bug fixes, architecture improvements, and optimizations)
