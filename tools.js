@@ -179,4 +179,35 @@
     addOffer(); addOffer();
     A.onPaint(update);
   })();
+
+  /* ── سود و زیان ── */
+  (function () {
+    var paid = $id('paid'), deduct = $id('deduct'), out = $id('pnlOut');
+    if (!paid) return;
+    function update() {
+      var opts = A.opts();
+      var r = G.profitLoss(opts, paid.value, deduct.value);
+      var e = r.errors || {};
+      A.setFieldError(paid, paid.value.trim() ? e.paid : '', true);
+      A.setFieldError(deduct, e.deduct);
+      if (!paid.value.trim()) return setOut(out, '');
+      if (!r.ready) return setOut(out, e.paid || e.deduct ? '' : needInputs());
+      var cls = r.pnl > 0n ? 'gain' : r.pnl < 0n ? 'loss' : '';
+      var abs = r.pnl < 0n ? -r.pnl : r.pnl;
+      var label = t(r.pnl > 0n ? 'pnl.gain' : r.pnl < 0n ? 'pnl.loss' : 'pnl.even');
+      var pctText = A.pctFmt.format(Math.abs(r.pct)) + '٪';
+      var html =
+        '<div class="row"><span>' + esc(t('pnl.sale')) + '</span><b>' + esc(T(r.sale)) + '</b></div>' +
+        (r.deductAmt > 0n ? '<div class="row"><span>' + esc(t('pnl.deduct')) + '</span><b>' + esc(T(r.deductAmt)) + '</b></div>' : '') +
+        '<div class="row"><span>' + esc(label) + '</span><b class="' + cls + '">' + esc(r.pnl === 0n ? '۰' : T(abs) + ' (' + pctText + ')') + '</b></div>';
+      if (r.pnl < 0n && r.breakeven18 > 0n) {
+        html += '<div class="row"><span>' + esc(t('pnl.breakeven')) + '</span><b>' + esc(T(r.breakeven18)) + '</b></div>';
+      }
+      setOut(out, html);
+    }
+    amountField(paid, update);
+    deduct.addEventListener('input', A.repaint);
+    onClear(function () { paid.value = ''; deduct.value = ''; A.repaint(); });
+    A.onPaint(update);
+  })();
 })();

@@ -208,3 +208,29 @@ test('مقایسه: آب‌شده با کارمزد', () => {
   assert.equal(r.best, 1);
   assert.equal(s(r.rows[1].sell), '10050000');
 });
+
+test('سود و زیان: ضرر بعد از خرید با اجرت', () => {
+  const r = G.profitLoss({ weight: '2', price: '10000000' }, '25,071,000', '');
+  assert.equal(r.ready, true);
+  assert.equal(s(r.sale), '20000000');
+  assert.equal(s(r.pnl), '-5071000');
+  assert.ok(Math.abs(r.pct - (-5071000 / 25071000 * 100)) < 1e-9);
+  assert.equal(s(r.breakeven18), '12535500');
+});
+
+test('سود و زیان: سود، کسر هنگام فروش و عیار دیگر در حالت آنلاین', () => {
+  const r = G.profitLoss({ weight: '1', price: '12000000' }, '10000000', '2');
+  assert.equal(s(r.sale), '11760000');
+  assert.equal(s(r.deductAmt), '240000');
+  assert.equal(s(r.pnl), '1760000');
+  const o = G.profitLoss({ mode: 'online', karat: 'p705', weight: '1', price: 15000000 }, '14100000', '');
+  assert.equal(s(o.pnl), '0');
+  assert.equal(s(o.breakeven18), '15000000');
+  assert.equal(s(o.breakevenOwn), '14100000');
+});
+
+test('سود و زیان: ورودی ناقص یا نادرست', () => {
+  assert.equal(G.profitLoss({ weight: '1', price: '1' }, '', '').ready, false);
+  assert.equal(G.profitLoss({ weight: '1', price: '1' }, '1000', '120').errors.deduct, 'max100');
+  assert.equal(G.profitLoss({ weight: '', price: '1' }, '1000', '').ready, false);
+});

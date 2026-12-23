@@ -249,6 +249,23 @@
         <div class="tool-out" id="compareOut" aria-live="polite"></div>
       </div>
     </details>
+
+    <details class="tool" id="toolPnl">
+      <summary>
+        <span class="tool-name">سود و زیان طلای خریده‌شده</span>
+        <span class="tool-desc">اگر امروز بفروشی چقدر سود یا ضرر می‌کنی؟</span>
+      </summary>
+      <div class="tool-body">
+        <p class="tool-note">وزن و عیار طلایت را در فرم بالا وارد کن؛ قیمت امروز هم از همان‌جا می‌آید.</p>
+        <label class="lbl" for="paid">مبلغی که موقع خرید پرداختی (تومان)</label>
+        <div class="box"><input id="paid" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" placeholder="۲۵٬۰۰۰٬۰۰۰"></div>
+        <div class="ferr" id="paidErr" role="alert" hidden></div>
+        <label class="lbl" for="deduct">کسر هنگام فروش (٪)</label>
+        <div class="box"><input id="deduct" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۰"></div>
+        <div class="ferr" id="deductErr" role="alert" hidden></div>
+        <div class="tool-out" id="pnlOut" aria-live="polite"></div>
+      </div>
+    </details>
   </section>
 
   <footer class="app-footer">

@@ -276,7 +276,39 @@
     return { rows: rows, best: best, ready: readyCount >= 2 };
   }
 
+  /* ── سود و زیان طلایی که قبلاً خریده‌ای ──────────────────────
+     ارزش فروش امروز = ارزش طلا (وزن × قیمت همان عیار) × (۱ − کسر هنگام فروش)
+     سود/زیان = ارزش فروش − مبلغی که پرداخته‌ای
+     قیمت سربه‌سر = قیمت هر گرم ۱۸ عیاری که با آن ارزش فروش برابر پرداختی می‌شود */
+  function profitLoss(opts, paid, deduct) {
+    var base = calculate(Object.assign({}, opts, { wage: '', profit: '', tax: '' }));
+    var errors = {};
+    ['weight', 'price'].forEach(function (k) { if (base.errors[k]) errors[k] = base.errors[k]; });
+    var pd = parseAmount(paid);
+    if (!pd.ok) errors.paid = pd.error;
+    var dd = parsePercent(deduct);
+    if (!dd.ok) errors.deduct = dd.error;
+    if (Object.keys(errors).length || !base.ready || !isPos(pd.value)) return { ready: false, errors: errors };
+    var keep = sub(ONE, div(dd.value, F(100)));
+    var saleExact = mul(base.valueExact, keep);
+    var sale = round(saleExact);
+    var paidN = round(pd.value);
+    var pnl = sale - paidN;
+    var out = {
+      ready: true, errors: errors,
+      sale: sale, paid: paidN, pnl: pnl,
+      pct: toNumber(div(mul(F(pnl), F(100)), F(paidN))),
+      deductAmt: round(base.valueExact) - sale
+    };
+    /* سربه‌سر: پرداختی ÷ (گرم × نسبت عیار × سهم باقی‌مانده) */
+    var denom = mul(mul(base.grams, base.ratio), keep);
+    out.breakeven18 = isPos(denom) ? round(div(F(paidN), denom)) : 0n;
+    out.breakevenOwn = isPos(base.grams) && isPos(keep) ? round(div(F(paidN), mul(base.grams, keep))) : 0n;
+    return out;
+  }
+
   return {
+    profitLoss: profitLoss,
     compareOffers: compareOffers,
     reverseInvoice: reverseInvoice, budgetWeight: budgetWeight,
     F: F, add: add, sub: sub, mul: mul, div: div, pct: pct, whole: whole, round: round, floor: floor, toNumber: toNumber,
