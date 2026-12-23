@@ -223,6 +223,20 @@
         <div class="tool-out" id="reverseOut" aria-live="polite"></div>
       </div>
     </details>
+
+    <details class="tool" id="toolBudget">
+      <summary>
+        <span class="tool-name">با این پول چقدر طلا می‌شود؟</span>
+        <span class="tool-desc">بیشترین وزنی که با بودجه‌ات می‌خری</span>
+      </summary>
+      <div class="tool-body">
+        <label class="lbl" for="budget">بودجه (تومان)</label>
+        <div class="box"><input id="budget" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="۵۰٬۰۰۰٬۰۰۰"></div>
+        <div class="ferr" id="budgetErr" role="alert" hidden></div>
+        <div class="tool-out" id="budgetOut" aria-live="polite"></div>
+        <button type="button" class="link-btn tool-act" id="budgetUse" hidden>این وزن را در فرم بالا بگذار</button>
+      </div>
+    </details>
   </section>
 
   <footer class="app-footer">

@@ -476,6 +476,8 @@ h1{
 .tool-out .warn{color:#e0a0a0}
 .tool-out .row{display:flex;justify-content:space-between;gap:12px}
 .tool-out .row b{font-size:13px}
+.tool-act{align-self:flex-start}
+.tool-act[hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01ms!important;animation-duration:.01ms!important}

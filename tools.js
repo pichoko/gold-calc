@@ -52,4 +52,37 @@
     onClear(function () { input.value = ''; A.repaint(); });
     A.onPaint(update);
   })();
+
+  /* ── با این پول چقدر طلا می‌شود؟ ── */
+  (function () {
+    var input = $id('budget'), out = $id('budgetOut'), use = $id('budgetUse');
+    if (!input) return;
+    var last = null;
+    function update() {
+      var raw = input.value;
+      var opts = A.opts();
+      var r = G.budgetWeight(opts, raw);
+      A.setFieldError(input, raw.trim() ? (r.errors || {}).budget : '', true);
+      last = null;
+      use.hidden = true;
+      if (!raw.trim()) return setOut(out, '');
+      if (!r.ready) return setOut(out, (r.errors || {}).budget ? '' : esc(t('budget.needPrice')));
+      if (r.weight <= 0) return setOut(out, '<span class="warn">' + esc(t('budget.tooLow')) + '</span>');
+      var unit = t(opts.unit === 'mithqal' ? 'unit.mithqal' : 'unit.gram');
+      last = String(r.weight);
+      use.hidden = false;
+      setOut(out,
+        '<div class="row"><span>' + esc(A.purityName(opts.karat)) + '</span><b>' + esc(A.gramFmt.format(r.weight) + ' ' + unit) + '</b></div>' +
+        '<div class="row"><span>' + esc(t('budget.invoice')) + '</span><b>' + esc(T(r.sell)) + '</b></div>' +
+        '<div class="row"><span>' + esc(t('budget.left')) + '</span><b>' + esc(T(r.left)) + '</b></div>');
+    }
+    use.addEventListener('click', function () {
+      if (!last) return;
+      A.setWeight(last);
+      document.querySelector('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    amountField(input, update);
+    onClear(function () { input.value = ''; A.repaint(); });
+    A.onPaint(update);
+  })();
 })();
