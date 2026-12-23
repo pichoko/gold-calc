@@ -23,3 +23,31 @@ test('تاریخچه: ردیف خراب و تاریخ تکراری کنار گذ
   assert.deepEqual(parse(null, 30), []);
   assert.deepEqual(parse({ data: 'html' }, 30), []);
 });
+
+const H = require('../api/history.js');
+
+test('ArzDigital: یک قیمت پایانی برای هر روز به وقت تهران، با کمینه و بیشینه', () => {
+  // 2026-12-22 20:00 UTC = 23:30 تهران (همان روز) ؛ 2026-12-22 21:00 UTC = 00:30 تهران (روز بعد)
+  const t1 = Date.UTC(2026, 11, 22, 8) / 1000, t2 = Date.UTC(2026, 11, 22, 20) / 1000, t3 = Date.UTC(2026, 11, 22, 21) / 1000;
+  const pts = H.parseArz({ status: 'success', data: [
+    { time: t2, price_usd: 100, irt_rate: 260000 },   // 26,000,000
+    { time: t1, price_irt: 25500000.4 },
+    { time: t3, price_irt: 25800000 },
+    { time: 0, price_irt: 1 }, { time: t1, price_irt: 0 }
+  ] }, 30);
+  assert.deepEqual(pts, [
+    { date: '2026-12-22', jdate: '', close: 26000000, high: 26000000, low: 25500000 },
+    { date: '2026-12-23', jdate: '', close: 25800000, high: 25800000, low: 25800000 }
+  ]);
+  assert.deepEqual(H.parseArz({ status: { error_code: 1007 } }, 30), []);
+});
+
+test('تاریخچه: اول ArzDigital، اگر نبود tgju، اگر هیچ‌کدام null', async () => {
+  const pts = [{ date: '2026-12-22', close: 1 }, { date: '2026-12-23', close: 2 }];
+  let tgjuCalled = false;
+  let r = await H.getHistory(30, { arz: async () => pts, tgju: async () => { tgjuCalled = true; return pts; } });
+  assert.equal(r.source, 'ArzDigital'); assert.equal(tgjuCalled, false);
+  r = await H.getHistory(30, { arz: async () => null, tgju: async () => pts });
+  assert.equal(r.source, 'tgju.org');
+  assert.equal(await H.getHistory(30, { arz: async () => null, tgju: async () => null }), null);
+});
