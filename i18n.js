@@ -14,6 +14,7 @@
       'purity.milli': 'عیار {p}',
       'flash.refreshFail': 'دریافت قیمت آنلاین ناموفق بود',
       'flash.checked': 'بررسی شد · نرخ {time}',
+      'flash.cleared': 'همه‌ی عددها پاک شد',
       'flash.retry': 'بروزرسانی ناموفق بود — دوباره بزنید',
       'field.wagePct': 'اجرت ساخت (٪)',
       'field.wageToman': 'اجرت هر گرم (تومان)',

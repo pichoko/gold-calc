@@ -91,7 +91,7 @@
     hint: $id('hint'), karatHint: $id('karatHint'),
     sell: $id('sell'), value: $id('value'), buy: $id('buy'),
     diff: $id('diff'), diffLbl: $id('diffLbl'), diffVal: $id('diffVal'),
-    rate: $id('rate'), rateVal: $id('rateVal'), refresh: $id('refresh')
+    clearAll: $id('clearAll'), rate: $id('rate'), rateVal: $id('rateVal'), refresh: $id('refresh')
   };
 
   /* ── محاسبه ────────────────────────────────────────────── */
@@ -275,6 +275,9 @@
       el.diffVal.textContent = tomans(0) + ' ' + t('unit.toman');
     }
 
+    /* «پاک کردن همه» فقط وقتی چیزی برای پاک‌کردن هست فعال است */
+    el.clearAll.disabled = !hasInput();
+
     /* دکمه بروزرسانی */
     el.refresh.hidden = !(online || net.status === 'error');
     el.refresh.classList.toggle('is-busy', net.busy);
@@ -286,6 +289,11 @@
       el.rateVal.textContent = tomans(net.price) + ' ' + t('unit.toman');
       el.rate.setAttribute('data-state', net.status === 'ok' ? 'ok' : 'stale');
     }
+  }
+
+  function hasInput() {
+    for (var k in DEFAULTS) if (k !== 'mode' && S[k] !== DEFAULTS[k]) return true;
+    return S.mode === 'manual' && net.status !== 'error';
   }
 
   /* همه‌ی عددهای واردشده پاک می‌شوند تا برنامه هیچ‌چیز به یاد نداشته باشد */
@@ -401,6 +409,11 @@
     S.mode = mode;
     if (mode === 'online' && !net.price) loadOnline(false);
     paint();
+  });
+
+  el.clearAll.addEventListener('click', function () {
+    reset();
+    flash(t('flash.cleared'), 1800);
   });
 
   el.refresh.addEventListener('click', function () {
