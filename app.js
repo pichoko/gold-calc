@@ -20,9 +20,8 @@
   var HAS_WAGE = { new: true, melted: false };
 
   var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
-  /* اعداد نمونه: خاکستری داخل فیلدها و درصدی که تا وقتی فیلد خالی است اعمال می‌شود.
-     وزن نمونه اعمال نمی‌شود؛ تا وزن وارد نشود، محاسبه‌ای انجام نمی‌شود. */
-  var SAMPLE = { wage: '15', profit: '7', tax: '10' };
+  /* اعداد خاکستری داخل فیلدها فقط راهنما هستند و در محاسبه اعمال نمی‌شوند؛
+     فیلد خالی یعنی صفر. تا وزن وارد نشود، محاسبه‌ای انجام نمی‌شود. */
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -61,9 +60,9 @@
   function wholeF(q) { return { n: q, d: 1n }; }
   function fracNum(a) { return a.d === 1n ? Number(a.n) : Number(a.n) / Number(a.d); }
 
-  /* فیلد خالی یعنی «عدد نمونه»؛ عدد صفرِ واردشده یعنی واقعاً صفر؛ درصد بین ۰ تا ۱۰۰ */
-  function pctFrac(value, sample) {
-    var f = frac(toLatin(value).trim() === '' ? sample : value);
+  /* فیلد خالی (عدد خاکستری) یعنی صفر؛ درصد بین ۰ تا ۱۰۰ */
+  function pctFrac(value) {
+    var f = frac(value);
     return f.n > f.d * 100n ? { n: 100n, d: 1n } : f;
   }
 
@@ -154,9 +153,9 @@
     var value = mulF(weight, perGram);
     var isMelted = opts.type === 'melted';
     var priced = HAS_WAGE[opts.type];
-    var pct = priced ? pctFrac(opts.wage, SAMPLE.wage) : { n: 0n, d: 1n };
-    var profitPct = pctFrac(opts.profit, SAMPLE.profit);
-    var taxPct = isMelted ? { n: 0n, d: 1n } : pctFrac(opts.tax, SAMPLE.tax);
+    var pct = priced ? pctFrac(opts.wage) : { n: 0n, d: 1n };
+    var profitPct = pctFrac(opts.profit);
+    var taxPct = isMelted ? { n: 0n, d: 1n } : pctFrac(opts.tax);
 
     var gold = roundF(value);
     var wageAmt = roundF(pctF(value, pct));

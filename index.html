@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
 </head>
 <body>
 
@@ -175,5 +176,13 @@
 </noscript>
 
 <script src="app.js"></script>
+<script>
+  /* نصب روی صفحه‌ی اصلی اندروید و بازشدن بدون اینترنت */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+</script>
 </body>
 </html>
