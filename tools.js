@@ -32,7 +32,7 @@
     if (!tool) return;
     var LOCAL_KEY = 'gold-calc-history';
     var days = 30, cache = {}, loading = {}, failed = {};
-    var digits = new Intl.NumberFormat('fa-IR', { useGrouping: false });
+    var digits = new Intl.NumberFormat(A.locale, { useGrouping: false });
 
     /* قیمت‌هایی که این دستگاه دیده، روزی یک عدد؛ اگر سرور تاریخچه نداد از این‌ها نمودار ساخته می‌شود.
        فقط قیمت بازار ذخیره می‌شود، نه عددهای کاربر. */
@@ -57,7 +57,7 @@
     }
 
     var jFmt;
-    try { jFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', day: 'numeric' }); } catch (e) { jFmt = null; }
+    try { jFmt = A.lang === 'en' ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', day: 'numeric' }); } catch (e) { jFmt = null; }
     function dayLabel(p) {
       if (jFmt) { try { return jFmt.format(new Date(p.date + 'T12:00:00Z')); } catch (e) {} }
       return p.jdate || p.date;
@@ -188,7 +188,7 @@
     var ORDER = ['sekee', 'sekeb', 'nim', 'rob', 'gerami', 'mesghal', 'geram24', 'ons'];
     var TTL = 5 * 60 * 1000;
     var data = null, at = 0, loading = false, failed = false;
-    var usd = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+    var usd = new Intl.NumberFormat(A.locale, { maximumFractionDigits: 2 });
 
     function load() {
       if (loading || (data && Date.now() - at < TTL)) return;
@@ -256,10 +256,10 @@
       if (r.below) return setOut(out, '<span class="warn">' + esc(t(r.melted ? 'rev.belowMelted' : 'rev.below')) + '</span>');
       var html;
       if (r.melted) {
-        html = '<div class="row"><span>' + esc(t('rev.commission')) + '</span><b>' + esc(A.pctFmt.format(r.pct)) + '٪</b></div>' +
+        html = '<div class="row"><span>' + esc(t('rev.commission')) + '</span><b>' + esc(A.pctFmt.format(r.pct) + t('unit.pct')) + '</b></div>' +
                '<div class="row"><span>' + esc(t('rev.commissionAmt')) + '</span><b>' + esc(T(r.amount)) + '</b></div>';
       } else {
-        html = '<div class="row"><span>' + esc(t('rev.wagePct')) + '</span><b>' + esc(A.pctFmt.format(r.pct)) + '٪</b></div>' +
+        html = '<div class="row"><span>' + esc(t('rev.wagePct')) + '</span><b>' + esc(A.pctFmt.format(r.pct) + t('unit.pct')) + '</b></div>' +
                '<div class="row"><span>' + esc(t('rev.wageAmt')) + '</span><b>' + esc(T(r.wageAmt)) + '</b></div>' +
                '<div class="row"><span>' + esc(t('rev.perGram')) + '</span><b>' + esc(T(r.perGram)) + '</b></div>';
       }
@@ -412,11 +412,11 @@
       var cls = r.pnl > 0n ? 'gain' : r.pnl < 0n ? 'loss' : '';
       var abs = r.pnl < 0n ? -r.pnl : r.pnl;
       var label = t(r.pnl > 0n ? 'pnl.gain' : r.pnl < 0n ? 'pnl.loss' : 'pnl.even');
-      var pctText = A.pctFmt.format(Math.abs(r.pct)) + '٪';
+      var pctText = A.pctFmt.format(Math.abs(r.pct)) + t('unit.pct');
       var html =
         '<div class="row"><span>' + esc(t('pnl.sale')) + '</span><b>' + esc(T(r.sale)) + '</b></div>' +
         (r.deductAmt > 0n ? '<div class="row"><span>' + esc(t('pnl.deduct')) + '</span><b>' + esc(T(r.deductAmt)) + '</b></div>' : '') +
-        '<div class="row"><span>' + esc(label) + '</span><b class="' + cls + '">' + esc(r.pnl === 0n ? '۰' : T(abs) + ' (' + pctText + ')') + '</b></div>';
+        '<div class="row"><span>' + esc(label) + '</span><b class="' + cls + '">' + esc(r.pnl === 0n ? A.tomans(0) : T(abs) + ' (' + pctText + ')') + '</b></div>';
       if (r.pnl < 0n && r.breakeven18 > 0n) {
         html += '<div class="row"><span>' + esc(t('pnl.breakeven')) + '</span><b>' + esc(T(r.breakeven18)) + '</b></div>';
       }

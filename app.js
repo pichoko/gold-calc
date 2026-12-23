@@ -4,7 +4,12 @@
 
   var G = window.GoldCalc;
   var STR = window.GoldI18n;
+  /* زبان: انتخاب کاربر (پیش‌فرض فارسی). با عوض‌کردن زبان صفحه دوباره بارگذاری می‌شود */
+  var LANG_KEY = 'gold-calc-lang';
+  var HANDOFF_KEY = 'gold-calc-handoff';
   var lang = 'fa';
+  try { if (localStorage.getItem(LANG_KEY) === 'en') lang = 'en'; } catch (e) {}
+  var LOC = lang === 'en' ? 'en-US' : 'fa-IR';
 
   function t(key, vars) {
     var table = STR[lang] || STR.fa;
@@ -17,11 +22,11 @@
   var DEFAULTS = { type: 'new', weight: '', unit: 'gram', karat: '18', wageMode: 'pct', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
 
   /* ── قالب‌بندی اعداد ── */
-  var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
-  var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
+  var money = new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 });
+  var pctFmt = new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 });
   var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-  var gramFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 });
-  var clock = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  var gramFmt = new Intl.NumberFormat(LOC, { maximumFractionDigits: 3 });
+  var clock = new Intl.DateTimeFormat(LOC, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
   function tomans(n) {
     if (typeof n === 'bigint') {
@@ -30,6 +35,57 @@
     return money.format(Math.round(n));
   }
   function $id(id) { return document.getElementById(id); }
+
+  /* ── نسخه‌ی انگلیسی: جهت صفحه، متن‌های ثابت، توضیح ابزارها ── */
+  function toLatinDigits(s) {
+    return String(s).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).replace(/٬/g, ',').replace(/٫/g, '.');
+  }
+  function applyLanguage() {
+    var root = document.documentElement;
+    root.lang = lang;
+    root.dir = lang === 'en' ? 'ltr' : 'rtl';
+    if (lang !== 'en') return;
+    var map = STR.enStatic || {};
+    document.title = t('meta.title');
+    var desc = document.querySelector('meta[name=description]');
+    if (desc) desc.setAttribute('content', t('meta.desc'));
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var node, list = [];
+    while ((node = walker.nextNode())) list.push(node);
+    list.forEach(function (n) {
+      var p = n.parentNode && n.parentNode.nodeName;
+      if (p === 'SCRIPT' || p === 'STYLE') return;
+      var key = n.nodeValue.trim();
+      if (key && Object.prototype.hasOwnProperty.call(map, key)) n.nodeValue = n.nodeValue.replace(key, map[key]);
+    });
+    ['aria-label', 'title', 'label'].forEach(function (attr) {
+      document.querySelectorAll('[' + attr + ']').forEach(function (el) {
+        var v = el.getAttribute(attr);
+        if (Object.prototype.hasOwnProperty.call(map, v)) el.setAttribute(attr, map[v]);
+      });
+    });
+    document.querySelectorAll('[placeholder]').forEach(function (el) {
+      el.setAttribute('placeholder', toLatinDigits(el.getAttribute('placeholder')));
+    });
+    document.querySelectorAll('#karat option').forEach(function (o) { o.textContent = purityName(o.value); });
+  }
+  applyLanguage();
+
+  var langBtn = $id('langBtn');
+  if (langBtn) {
+    langBtn.textContent = lang === 'en' ? 'فا' : 'EN';
+    langBtn.setAttribute('aria-label', t('lang.switch'));
+    langBtn.title = t('lang.switch');
+    langBtn.setAttribute('lang', lang === 'en' ? 'fa' : 'en');
+    langBtn.addEventListener('click', function () {
+      try {
+        localStorage.setItem(LANG_KEY, lang === 'en' ? 'fa' : 'en');
+        /* عددهای فرم فقط برای همین بارگذاری دوباره منتقل و بلافاصله پاک می‌شوند */
+        sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({ at: Date.now(), s: S }));
+      } catch (e) {}
+      location.reload();
+    });
+  }
 
   /* «۱۸ عیار» یا «عیار ۷۵۰» */
   function purityName(code) {
@@ -412,7 +468,7 @@
         .then(function (data) {
           if (!data || !data.ok || !(Number(data.toman) > 0)) throw new Error('bad payload');
           net.price = Number(data.toman);
-          net.time = data.time || '';
+          net.time = lang === 'en' ? toLatinDigits(data.time || '') : (data.time || '');
           net.source = data.source || '';
           net.status = 'ok';
           net.at = Date.now();
@@ -595,6 +651,20 @@
     localStorage.removeItem('goldcalc.v2');
   } catch (e) {}
 
+  /* بعد از عوض‌کردن زبان، عددهای فرم برمی‌گردند */
+  try {
+    var hand = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || 'null');
+    sessionStorage.removeItem(HANDOFF_KEY);
+    if (hand && hand.s && Date.now() - hand.at < 15000) {
+      Object.keys(DEFAULTS).forEach(function (k) { if (typeof hand.s[k] === 'string') S[k] = hand.s[k]; });
+      el.weight.value = S.weight;
+      el.wage.value = S.wage;
+      el.profit.value = S.profit;
+      el.tax.value = S.tax;
+      if (S.mode === 'manual') el.price.value = S.manual;
+    }
+  } catch (e) {}
+
   el.karat.value = S.karat;
   /* ابزارهای پایین صفحه (tools.js) با هر تغییر ورودی دوباره حساب می‌شوند */
   var basePaint = paint;
@@ -639,6 +709,8 @@
   guide.addEventListener('click', function (e) { if (e.target === guide) closeGuide(); });
 
   window.GoldApp = {
+    lang: lang,
+    locale: LOC,
     t: t, tomans: tomans, money: money, pctFmt: pctFmt, gramFmt: gramFmt, groupLive: groupLive,
     setFieldError: setFieldError, flash: flash, purityName: purityName,
     state: function () { return S; },
