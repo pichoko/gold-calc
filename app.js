@@ -41,13 +41,30 @@
     return isFinite(n) ? n : 0;
   }
 
-  /* فیلد خالی یعنی «عدد نمونه»؛ عدد صفرِ واردشده یعنی واقعاً صفر */
-  function pctOf(value, sample) {
-    return toLatin(value).trim() === '' ? num(sample) : num(value);
+  /* ممیز شناور دودویی روی عددهایی مثل ۰٫۳ یا وزن ۱۰۶۱۳٫۴۶ خطای یک تومانی می‌دهد؛
+     برای همین حساب با کسرهای صحیح BigInt انجام می‌شود و فقط در پایان گرد می‌شود. */
+  function frac(value) {
+    var s = toLatin(value).trim().replace(/[,\s]/g, '');
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return { n: 0n, d: 1n };
+    var p = s.split('.');
+    var f = p[1] || '';
+    return { n: BigInt((p[0] || '0') + f), d: 10n ** BigInt(f.length) };
   }
 
-  function clampPct(n) {
-    return Math.min(Math.max(n, 0), 100);
+  function addF(a, b) { return { n: a.n * b.d + b.n * a.d, d: a.d * b.d }; }
+  function mulF(a, b) { return { n: a.n * b.n, d: a.d * b.d }; }
+  function pctF(a, p) { return { n: a.n * p.n, d: a.d * p.d * 100n }; }
+  function roundF(a) {
+    var q = a.n / a.d, r = a.n % a.d;
+    return r * 2n >= a.d ? q + 1n : q;
+  }
+  function wholeF(q) { return { n: q, d: 1n }; }
+  function fracNum(a) { return a.d === 1n ? Number(a.n) : Number(a.n) / Number(a.d); }
+
+  /* فیلد خالی یعنی «عدد نمونه»؛ عدد صفرِ واردشده یعنی واقعاً صفر؛ درصد بین ۰ تا ۱۰۰ */
+  function pctFrac(value, sample) {
+    var f = frac(toLatin(value).trim() === '' ? sample : value);
+    return f.n > f.d * 100n ? { n: 100n, d: 1n } : f;
   }
 
   /* ── قالب‌بندی اعداد ── */
@@ -56,7 +73,12 @@
   var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
   var clock = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-  function tomans(n) { return money.format(Math.round(n)); }
+  function tomans(n) {
+    if (typeof n === 'bigint') {
+      try { return money.format(n); } catch (e) { return money.format(Number(n)); }
+    }
+    return money.format(Math.round(n));
+  }
   function $id(id) { return document.getElementById(id); }
 
   /* جداکننده هزارگان هم‌زمان با تایپ و پاک‌کردن، بدون پریدن نشانگر */
@@ -126,27 +148,27 @@
   function calculateGold(opts) {
     var karat = Number(opts.karat) || 18;
     var manual = opts.mode !== 'online';
-    var base = manual ? num(opts.price) : (Number(opts.price) || 0);
-    var perGram = manual ? base : base * karat / 18;
-    var weight = num(opts.weight);
-    var value = weight * perGram;
+    var base = frac(opts.price);
+    var perGram = manual ? base : mulF(base, { n: BigInt(karat), d: 18n });
+    var weight = frac(opts.weight);
+    var value = mulF(weight, perGram);
     var isMelted = opts.type === 'melted';
     var priced = HAS_WAGE[opts.type];
-    var pct = priced ? clampPct(pctOf(opts.wage, SAMPLE.wage)) : 0;
-    var profitPct = clampPct(pctOf(opts.profit, SAMPLE.profit));
-    var taxPct = isMelted ? 0 : clampPct(pctOf(opts.tax, SAMPLE.tax));
+    var pct = priced ? pctFrac(opts.wage, SAMPLE.wage) : { n: 0n, d: 1n };
+    var profitPct = pctFrac(opts.profit, SAMPLE.profit);
+    var taxPct = isMelted ? { n: 0n, d: 1n } : pctFrac(opts.tax, SAMPLE.tax);
 
-    var gold = Math.round(value);
-    var wageAmt = Math.round(value * pct / 100);
-    var profitAmt = Math.round((value + wageAmt) * profitPct / 100);
-    var taxAmt = isMelted ? 0 : Math.round((wageAmt + profitAmt) * taxPct / 100);
+    var gold = roundF(value);
+    var wageAmt = roundF(pctF(value, pct));
+    var profitAmt = roundF(pctF(addF(value, wholeF(wageAmt)), profitPct));
+    var taxAmt = isMelted ? 0n : roundF(pctF(addF(wholeF(wageAmt), wholeF(profitAmt)), taxPct));
 
     return {
-      karat: karat, perGram: perGram, weight: weight, value: gold,
-      pct: pct, profitPct: profitPct, taxPct: taxPct,
+      karat: karat, perGram: roundF(perGram),
+      value: gold, pct: fracNum(pct), profitPct: fracNum(profitPct), taxPct: fracNum(taxPct),
       wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
       sell: gold + wageAmt + profitAmt + taxAmt, buy: gold,
-      ready: weight > 0 && perGram > 0
+      ready: weight.n > 0n && perGram.n > 0n
     };
   }
 
