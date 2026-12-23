@@ -252,6 +252,12 @@ h1{
 .mini .seg-thumb{border-radius:9px;background:linear-gradient(180deg,#3a352b,#2a2620);box-shadow:none}
 .mini > button.is-active{color:var(--gold-hi)}
 
+/* ── label row with a small toggle (unit, wage mode) ── */
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}
+.mini-xs{padding:2px;border-radius:10px}
+.mini-xs > button{height:22px;padding:0 9px;font-size:11px;border-radius:8px;flex:0 0 auto}
+.mini-xs .seg-thumb{border-radius:8px}
+
 /* ── price row ──────────────────────────── */
 
 .prow{

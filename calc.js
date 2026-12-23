@@ -88,11 +88,31 @@
     return { ok: true, empty: false, value: whole(BigInt(s)) };
   }
 
+  /* ── واحد وزن و عیار ───────────────────────────────────── */
+
+  /* مثقال بازار طلای ایران = ۴٫۶۰۸ گرم */
+  var UNITS = { gram: ONE, mithqal: F(4608, 1000) };
+
+  /* کد عیار: «18» یعنی ۱۸ عیار (از ۲۴)، «p750» یعنی عیار هزارم ۷۵۰ (از ۱۰۰۰).
+     نسبت هر عیار به ۱۸ عیار (= ۷۵۰) برگردانده می‌شود. */
+  function purityRatio(code) {
+    var s = String(code == null ? '18' : code);
+    if (s.charAt(0) === 'p') {
+      var p = Number(s.slice(1));
+      return p > 0 && p <= 1000 ? F(p, 750) : ONE;
+    }
+    var k = Number(s);
+    return k > 0 && k <= 24 ? F(k, 18) : ONE;
+  }
+  function isBase18(code) { var s = String(code); return s === '18' || s === 'p750'; }
+
+  function toGrams(weight, unit) { return mul(weight, UNITS[unit] || ONE); }
+
   /* ── محاسبه‌ی اصلی ─────────────────────────────────────── */
 
   /*
      طلای نو:
-       ارزش طلا       = وزن × قیمت هر گرم همان عیار
+       ارزش طلا       = وزن (گرم؛ مثقال × ۴٫۶۰۸) × قیمت هر گرم همان عیار
        اجرت           = ارزش طلا × درصد اجرت
        سود فروشنده    = (ارزش طلا + اجرت) × درصد سود
        مالیات         = (اجرت + سود) × درصد مالیات
@@ -110,15 +130,15 @@
     var errors = {};
     var isMelted = opts.type === 'melted';
     var manual = opts.mode !== 'online';
-    var karat = Number(opts.karat) || 18;
+    var purity = String(opts.karat == null ? '18' : opts.karat);
 
     var w = parseDecimal(opts.weight);
     if (!w.ok) errors.weight = w.error;
-    var grams = w.value;
+    var grams = toGrams(w.value, opts.unit);
 
     var p = parseAmount(opts.price);
     if (!p.ok) errors.price = p.error;
-    var ratio = F(karat, 18);
+    var ratio = purityRatio(purity);
     var perGram = manual ? p.value : mul(p.value, ratio);
     var value = mul(grams, perGram);
 
@@ -145,7 +165,9 @@
     var hasError = Object.keys(errors).length > 0;
 
     return {
-      karat: karat,
+      purity: purity,
+      is18: isBase18(purity),
+      ratio: ratio,
       grams: grams,
       perGram: round(perGram),
       valueExact: value,
@@ -162,6 +184,7 @@
   return {
     F: F, add: add, sub: sub, mul: mul, div: div, pct: pct, whole: whole, round: round, floor: floor, toNumber: toNumber,
     toLatin: toLatin, parseDecimal: parseDecimal, parsePercent: parsePercent, parseAmount: parseAmount,
+    UNITS: UNITS, purityRatio: purityRatio, isBase18: isBase18, toGrams: toGrams,
     calculate: calculate
   };
 });

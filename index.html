@@ -55,24 +55,44 @@
 
     <div class="grid2">
       <div class="field">
-        <label class="lbl" for="weight">وزن (گرم)</label>
+        <div class="lrow">
+          <label class="lbl" for="weight" id="weightLbl">وزن</label>
+          <div class="mini mini-xs" id="segUnit" role="group" aria-label="واحد وزن" data-thumb>
+            <span class="seg-thumb"></span>
+            <button type="button" data-unit="gram">گرم</button>
+            <button type="button" data-unit="mithqal">مثقال</button>
+          </div>
+        </div>
         <div class="box">
           <input id="weight" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۱">
         </div>
+        <div class="hint" id="weightHint" hidden></div>
         <div class="ferr" id="weightErr" role="alert" hidden></div>
       </div>
       <div class="field">
         <label class="lbl" for="karat">عیار</label>
         <div class="box">
           <select id="karat">
-            <option value="24">۲۴ عیار</option>
-            <option value="22">۲۲ عیار</option>
-            <option value="21">۲۱ عیار</option>
-            <option value="20">۲۰ عیار</option>
-            <option value="18">۱۸ عیار</option>
-            <option value="17">۱۷ عیار</option>
-            <option value="14">۱۴ عیار</option>
-            <option value="10">۱۰ عیار</option>
+            <optgroup label="عیار (از ۲۴)">
+              <option value="24">۲۴ عیار</option>
+              <option value="22">۲۲ عیار</option>
+              <option value="21">۲۱ عیار</option>
+              <option value="20">۲۰ عیار</option>
+              <option value="18">۱۸ عیار</option>
+              <option value="17">۱۷ عیار</option>
+              <option value="14">۱۴ عیار</option>
+              <option value="10">۱۰ عیار</option>
+            </optgroup>
+            <optgroup label="عیار هزارم (از ۱۰۰۰)">
+              <option value="p999">عیار ۹۹۹</option>
+              <option value="p995">عیار ۹۹۵</option>
+              <option value="p900">عیار ۹۰۰</option>
+              <option value="p750">عیار ۷۵۰</option>
+              <option value="p740">عیار ۷۴۰</option>
+              <option value="p730">عیار ۷۳۰</option>
+              <option value="p705">عیار ۷۰۵</option>
+              <option value="p585">عیار ۵۸۵</option>
+            </optgroup>
           </select>
           <svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>

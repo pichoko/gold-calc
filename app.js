@@ -14,12 +14,13 @@
   }
 
   var HAS_WAGE = { new: true, melted: false };
-  var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
+  var DEFAULTS = { type: 'new', weight: '', unit: 'gram', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
 
   /* ── قالب‌بندی اعداد ── */
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
   var pctFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
   var grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  var gramFmt = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 3 });
   var clock = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
   function tomans(n) {
@@ -29,6 +30,14 @@
     return money.format(Math.round(n));
   }
   function $id(id) { return document.getElementById(id); }
+
+  /* «۱۸ عیار» یا «عیار ۷۵۰» */
+  function purityName(code) {
+    var s = String(code);
+    return s.charAt(0) === 'p'
+      ? t('purity.milli', { p: money.format(Number(s.slice(1))) })
+      : t('purity.karat', { k: money.format(Number(s)) });
+  }
 
   /* جداکننده هزارگان هم‌زمان با تایپ و پاک‌کردن، بدون پریدن نشانگر */
   function groupLive(input) {
@@ -70,7 +79,7 @@
   var notice = { text: '', until: 0, timer: 0 };
 
   var el = {
-    segType: $id('segType'), segMode: $id('segMode'),
+    segType: $id('segType'), segMode: $id('segMode'), segUnit: $id('segUnit'), weightHint: $id('weightHint'),
     weight: $id('weight'), karat: $id('karat'), wage: $id('wage'), price: $id('price'),
     profit: $id('profit'), tax: $id('tax'),
     profitFieldLabel: $id('profitFieldLabel'),
@@ -89,7 +98,7 @@
 
   function calc() {
     return G.calculate({
-      weight: S.weight, karat: S.karat, type: S.type,
+      weight: S.weight, unit: S.unit, karat: S.karat, type: S.type,
       wage: S.wage, profit: S.profit, tax: S.tax,
       price: S.mode === 'online' ? net.price : S.manual,
       mode: S.mode
@@ -159,6 +168,11 @@
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-pressed', String(active));
     });
+    Array.prototype.forEach.call(el.segUnit.querySelectorAll('[data-unit]'), function (b) {
+      var active = b.getAttribute('data-unit') === S.unit;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
     Array.prototype.forEach.call(el.segMode.querySelectorAll('[data-mode]'), function (b) {
       var active = b.getAttribute('data-mode') === S.mode;
       b.classList.toggle('is-active', active);
@@ -170,9 +184,16 @@
     el.wageField.hidden = !hasWage;
     el.wageRow.hidden = !hasWage;
     el.profitFieldLabel.textContent = t(isMelted ? 'field.commission' : 'field.profit');
+    /* عدد راهنمای کارمزد آب‌شده معمولاً حدود ۱٪ است، نه ۷٪ سود طلای نو */
+    el.profit.placeholder = isMelted ? money.format(1) : money.format(7);
     el.taxField.hidden = isMelted;
     el.profitTaxGrid.classList.toggle('is-melted', isMelted);
     el.taxRow.hidden = isMelted;
+
+    /* مثقال: وزن معادل به گرم زیر فیلد */
+    var showGrams = S.unit === 'mithqal' && !c.errors.weight && G.toNumber(c.grams) > 0;
+    el.weightHint.hidden = !showGrams;
+    if (showGrams) el.weightHint.textContent = t('hint.grams', { g: gramFmt.format(G.toNumber(c.grams)) });
 
     /* خطای ورودی‌ها */
     setFieldError(el.weight, c.errors.weight);
@@ -206,9 +227,9 @@
     if (notice.until > Date.now() && notice.text) setHint(notice.text);
 
     /* قیمت هر گرم برای عیار انتخاب‌شده — فقط برای نرخ آنلاین که ۱۸ عیار است */
-    if (online && c.karat !== 18 && c.perGram > 0n) {
+    if (online && !c.is18 && c.perGram > 0n) {
       el.karatHint.hidden = false;
-      el.karatHint.textContent = t('hint.karat', { k: tomans(c.karat), p: tomans(c.perGram) });
+      el.karatHint.textContent = t('hint.karat', { k: purityName(c.purity), p: tomans(c.perGram) });
     } else {
       el.karatHint.hidden = true;
     }
@@ -364,7 +385,7 @@
     /* قیمت دستی قبلی را هنگام جابه‌جایی بین حالت‌ها حفظ می‌کنیم؛ نرخ آنلاین
        ۱۸ عیار است، پس برای حالت دستی به قیمت همان عیارِ انتخاب‌شده تبدیل می‌شود */
     if (mode === 'manual' && !S.manual && net.price > 0) {
-      S.manual = grouped.format(G.round(G.mul(G.F(net.price), G.F(Number(S.karat) || 18, 18))));
+      S.manual = grouped.format(G.round(G.mul(G.F(net.price), G.purityRatio(S.karat))));
     }
     S.mode = mode;
     if (mode === 'online' && !net.price) loadOnline(false);
@@ -385,6 +406,13 @@
         }
       });
     }
+  });
+
+  el.segUnit.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-unit]');
+    if (!btn) return;
+    S.unit = btn.getAttribute('data-unit');
+    paint();
   });
 
   el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); });

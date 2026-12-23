@@ -80,3 +80,31 @@ test('گرد کردن اعداد منفی و مثبت', () => {
   assert.equal(G.round(G.F(-4, 3)), -1n);
   assert.equal(G.floor(G.F(-4, 3)), -2n);
 });
+
+test('وزن به مثقال: ۱ مثقال = ۴٫۶۰۸ گرم', () => {
+  const r = run({ weight: '1', unit: 'mithqal' });
+  assert.equal(G.toNumber(r.grams), 4.608);
+  assert.equal(s(r.value), '46080000');
+  assert.equal(s(run({ weight: '2.5', unit: 'mithqal', price: '1000' }).value), '11520');
+});
+
+test('عیار هزارم: ۷۵۰ همان ۱۸ عیار و ۷۰۵ نسبت ۷۰۵/۷۵۰', () => {
+  const online = { mode: 'online', weight: '1', price: 15000000 };
+  assert.equal(s(run(Object.assign({ karat: 'p750' }, online)).value), '15000000');
+  assert.equal(s(run(Object.assign({ karat: 'p705' }, online)).value), '14100000');
+  assert.equal(s(run(Object.assign({ karat: 'p999' }, online)).value), '19980000');
+  assert.equal(run({ karat: 'p750' }).is18, true);
+  assert.equal(run({ karat: 'p705' }).is18, false);
+});
+
+test('آب‌شده به مثقال با عیار ۷۰۵ در حالت آنلاین', () => {
+  const r = run({ type: 'melted', mode: 'online', karat: 'p705', unit: 'mithqal', weight: '1', price: 10000000, profit: '1' });
+  // 4.608 g × 10,000,000 × 705/750 = 43,315,200
+  assert.equal(s(r.value), '43315200');
+  assert.equal(s(r.profitAmt), '433152');
+});
+
+test('در حالت دستی عیار قیمت را تغییر نمی‌دهد ولی مثقال وزن را تبدیل می‌کند', () => {
+  const r = run({ karat: 'p705', unit: 'mithqal', weight: '1', price: '10000000' });
+  assert.equal(s(r.value), '46080000');
+});
