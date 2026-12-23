@@ -36,11 +36,26 @@
       </span>
       <h1>محاسبه‌گر طلا</h1>
     </div>
-    <div class="rate" id="rate" data-state="idle" hidden>
-      <i></i>
-      <span id="rateVal">—</span>
+    <div class="bar-end">
+      <div class="rate" id="rate" data-state="idle" hidden>
+        <i></i>
+        <span id="rateVal">—</span>
+      </div>
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="راهنما" title="راهنما" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 2-2.2 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".9" fill="currentColor"/></svg>
+      </button>
     </div>
   </header>
+
+  <dialog class="sheet" id="guide" aria-labelledby="guideTitle">
+    <div class="sheet-head">
+      <h2 id="guideTitle">راهنمای استفاده</h2>
+      <button type="button" class="icon-btn" id="guideClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="guideBody"></div>
+  </dialog>
 
   <section class="card">
 

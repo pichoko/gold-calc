@@ -120,6 +120,37 @@ h1{
 .rate[data-state="stale"] i{background:#e0b262;box-shadow:0 0 0 3px rgba(224,178,98,.13)}
 .rate[data-state="error"] i{background:#b86262;box-shadow:0 0 0 3px rgba(184,98,98,.13)}
 
+.bar-end{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:32px;height:32px;display:grid;place-items:center;flex:0 0 auto;
+  border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);color:var(--muted);cursor:pointer;
+  transition:color .2s ease,border-color .2s ease;
+}
+.icon-btn svg{width:17px;height:17px}
+.icon-btn:hover{color:var(--gold-hi);border-color:rgba(230,198,132,.34)}
+
+/* ── guide sheet ────────────────────────── */
+
+.sheet{
+  width:min(440px,100%);max-width:100%;max-height:min(86vh,720px);
+  margin:auto auto 0;padding:0;
+  border:1px solid var(--line-strong);border-bottom:0;border-radius:var(--r-lg) var(--r-lg) 0 0;
+  background:#111114;color:var(--ink);
+  font:inherit;
+}
+@media (min-width:600px){.sheet{margin:auto;border-bottom:1px solid var(--line-strong);border-radius:var(--r-lg)}}
+.sheet::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
+.sheet[open]{display:flex;flex-direction:column;animation:sheetIn .22s ease}
+@keyframes sheetIn{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet-head h2{margin:0;font-size:15px;font-weight:600}
+.sheet-body{overflow:auto;padding:4px 16px calc(18px + env(safe-area-inset-bottom));font-size:13px;line-height:1.95;color:#cfcfd6}
+.sheet-body h3{margin:16px 0 4px;font-size:13.5px;color:var(--gold-hi);font-weight:600}
+.sheet-body p{margin:0 0 6px}
+.sheet-body ul{margin:0 0 6px;padding-inline-start:18px}
+.sheet-body code{font:inherit;color:var(--gold);background:var(--surface-2);padding:1px 6px;border-radius:6px}
+
 /* ── card ───────────────────────────────── */
 
 .card{

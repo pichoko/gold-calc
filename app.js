@@ -600,6 +600,17 @@
   var basePaint = paint;
   paint = function () { basePaint(); for (var i = 0; i < paintHooks.length; i++) paintHooks[i](); };
 
+  /* ── راهنما ── */
+  var guide = $id('guide');
+  function openGuide() {
+    $id('guideBody').innerHTML = t('guide.body'); /* متن ثابت خود اپ، نه ورودی کاربر */
+    if (guide.showModal) guide.showModal(); else guide.setAttribute('open', '');
+  }
+  function closeGuide() { if (guide.close) guide.close(); else guide.removeAttribute('open'); }
+  $id('helpBtn').addEventListener('click', openGuide);
+  $id('guideClose').addEventListener('click', closeGuide);
+  guide.addEventListener('click', function (e) { if (e.target === guide) closeGuide(); });
+
   window.GoldApp = {
     t: t, tomans: tomans, money: money, pctFmt: pctFmt, gramFmt: gramFmt, groupLive: groupLive,
     setFieldError: setFieldError, flash: flash, purityName: purityName,
