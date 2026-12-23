@@ -1,70 +1,20 @@
-/* محاسبه‌گر طلا — منطق محاسبه و دریافت قیمت لحظه‌ای */
+/* محاسبه‌گر طلا — رابط کاربری و دریافت قیمت لحظه‌ای؛ منطق محاسبه در calc.js است */
 (function () {
   'use strict';
 
-  /* ── واژه‌نامه ─────────────────────────────────────────────
-     طلای نو:
-       ارزش طلا       = وزن × قیمت هر گرم همان عیار
-       اجرت           = ارزش طلا × درصد اجرت
-       سود فروشنده    = (ارزش طلا + اجرت) × درصد سود
-       مالیات         = (اجرت + سود) × درصد مالیات
-       قیمت فروش      = ارزش طلا + اجرت + سود + مالیات
+  var G = window.GoldCalc;
+  var STR = window.GoldI18n;
+  var lang = 'fa';
 
-     آب‌شده:
-       کارمزد         = ارزش طلا × درصد کارمزد
-       قیمت فروش      = ارزش طلا + کارمزد (بدون اجرت و مالیات)
+  function t(key, vars) {
+    var table = STR[lang] || STR.fa;
+    var s = key in table ? table[key] : (key in STR.fa ? STR.fa[key] : key);
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return k in vars ? vars[k] : m; });
+    return s;
+  }
 
-     قیمت خرید از شما = ارزش طلا
-     هر درصدی که صفر باشد سهمش صفر می‌شود و به جمع اضافه نمی‌شود.
-  ───────────────────────────────────────────────────────── */
   var HAS_WAGE = { new: true, melted: false };
-
   var DEFAULTS = { type: 'new', weight: '', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
-  /* اعداد خاکستری داخل فیلدها فقط راهنما هستند و در محاسبه اعمال نمی‌شوند؛
-     فیلد خالی یعنی صفر. تا وزن وارد نشود، محاسبه‌ای انجام نمی‌شود. */
-
-  var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
-  var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-
-  function toLatin(value) {
-    return String(value == null ? '' : value).replace(/[۰-۹٠-٩]/g, function (ch) {
-      var i = FA_DIGITS.indexOf(ch);
-      return i > -1 ? String(i) : String(AR_DIGITS.indexOf(ch));
-    }).replace(/٫/g, '.').replace(/٬/g, ',');
-  }
-
-  function num(value) {
-    var normalized = toLatin(value).trim().replace(/[,\s]/g, '');
-    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return 0;
-    var n = Number(normalized);
-    return isFinite(n) ? n : 0;
-  }
-
-  /* ممیز شناور دودویی روی عددهایی مثل ۰٫۳ یا وزن ۱۰۶۱۳٫۴۶ خطای یک تومانی می‌دهد؛
-     برای همین حساب با کسرهای صحیح BigInt انجام می‌شود و فقط در پایان گرد می‌شود. */
-  function frac(value) {
-    var s = toLatin(value).trim().replace(/[,\s]/g, '');
-    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return { n: 0n, d: 1n };
-    var p = s.split('.');
-    var f = p[1] || '';
-    return { n: BigInt((p[0] || '0') + f), d: 10n ** BigInt(f.length) };
-  }
-
-  function addF(a, b) { return { n: a.n * b.d + b.n * a.d, d: a.d * b.d }; }
-  function mulF(a, b) { return { n: a.n * b.n, d: a.d * b.d }; }
-  function pctF(a, p) { return { n: a.n * p.n, d: a.d * p.d * 100n }; }
-  function roundF(a) {
-    var q = a.n / a.d, r = a.n % a.d;
-    return r * 2n >= a.d ? q + 1n : q;
-  }
-  function wholeF(q) { return { n: q, d: 1n }; }
-  function fracNum(a) { return a.d === 1n ? Number(a.n) : Number(a.n) / Number(a.d); }
-
-  /* فیلد خالی (عدد خاکستری) یعنی صفر؛ درصد بین ۰ تا ۱۰۰ */
-  function pctFrac(value) {
-    var f = frac(value);
-    return f.n > f.d * 100n ? { n: 100n, d: 1n } : f;
-  }
 
   /* ── قالب‌بندی اعداد ── */
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
@@ -85,9 +35,9 @@
     var before = input.value;
     var caret = input.selectionStart;
     var from = caret == null ? before.length : caret;
-    var digitsBefore = (toLatin(before.slice(0, from)).match(/\d/g) || []).length;
+    var digitsBefore = (G.toLatin(before.slice(0, from)).match(/\d/g) || []).length;
 
-    var digits = toLatin(before).replace(/\D/g, '');
+    var digits = G.toLatin(before).replace(/\D/g, '');
     var next = digits ? grouped.format(Number(digits)) : '';
     if (next === before) return;
 
@@ -107,17 +57,16 @@
     try { input.setSelectionRange(pos, pos); } catch (e) {}
   }
 
+  function amountNum(raw) {
+    var r = G.parseAmount(raw);
+    return r.ok ? G.toNumber(r.value) : 0;
+  }
+
   /* ── وضعیت ─────────────────────────────────────────────── */
 
   /* هیچ‌چیز ذخیره نمی‌شود؛ هر بار که برنامه باز شود از همین پیش‌فرض‌ها شروع می‌شود */
   var S = Object.assign({}, DEFAULTS);
-  if (!(S.type in HAS_WAGE)) S.type = 'new';
-  if (S.mode !== 'manual') S.mode = 'online';
-  if (S.karat == null) S.karat = '18';
-
-  /* قیمت شبکه و ورودی‌ها فقط در حافظه‌ی همین صفحه می‌مانند */
   var net = { price: 0, time: '', status: 'idle', at: 0, busy: false };
-  /* پیام کوتاه بعد از بروزرسانی دستی */
   var notice = { text: '', until: 0, timer: 0 };
 
   var el = {
@@ -138,41 +87,8 @@
 
   /* ── محاسبه ────────────────────────────────────────────── */
 
-  /* ورودی‌ها و نتیجه بدون دست‌زدن به DOM؛ در حالت آنلاین قیمت پایه ۱۸ عیار
-     است و بر اساس عیار تبدیل می‌شود، در حالت دستی همان قیمت هر گرمِ عیار
-     انتخاب‌شده است. درصدها بین ۰ تا ۱۰۰ محدود می‌شوند.
-
-     هر جزء به تومان کامل گرد می‌شود و جمع از همان جزء‌های گردشده ساخته
-     می‌شود تا ردیف‌های تفکیک‌شده دقیقاً با مبلغ نهایی بخوانند. */
-  function calculateGold(opts) {
-    var karat = Number(opts.karat) || 18;
-    var manual = opts.mode !== 'online';
-    var base = frac(opts.price);
-    var perGram = manual ? base : mulF(base, { n: BigInt(karat), d: 18n });
-    var weight = frac(opts.weight);
-    var value = mulF(weight, perGram);
-    var isMelted = opts.type === 'melted';
-    var priced = HAS_WAGE[opts.type];
-    var pct = priced ? pctFrac(opts.wage) : { n: 0n, d: 1n };
-    var profitPct = pctFrac(opts.profit);
-    var taxPct = isMelted ? { n: 0n, d: 1n } : pctFrac(opts.tax);
-
-    var gold = roundF(value);
-    var wageAmt = roundF(pctF(value, pct));
-    var profitAmt = roundF(pctF(addF(value, wholeF(wageAmt)), profitPct));
-    var taxAmt = isMelted ? 0n : roundF(pctF(addF(wholeF(wageAmt), wholeF(profitAmt)), taxPct));
-
-    return {
-      karat: karat, perGram: roundF(perGram),
-      value: gold, pct: fracNum(pct), profitPct: fracNum(profitPct), taxPct: fracNum(taxPct),
-      wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
-      sell: gold + wageAmt + profitAmt + taxAmt, buy: gold,
-      ready: weight.n > 0n && perGram.n > 0n
-    };
-  }
-
   function calc() {
-    return calculateGold({
+    return G.calculate({
       weight: S.weight, karat: S.karat, type: S.type,
       wage: S.wage, profit: S.profit, tax: S.tax,
       price: S.mode === 'online' ? net.price : S.manual,
@@ -204,6 +120,20 @@
   function setHint(text, isError) {
     el.hint.textContent = text;
     el.hint.classList.toggle('is-err', !!isError);
+  }
+
+  /* پیام خطای زیر هر فیلد؛ قاب فیلد هم قرمز می‌شود */
+  var ERR_KEY = { format: 'err.format', max100: 'err.max100' };
+  function setFieldError(input, code, isAmount) {
+    var box = input.closest('.box');
+    var msg = $id(input.id + 'Err');
+    var text = code ? t(isAmount && code === 'format' ? 'err.formatAmount' : ERR_KEY[code]) : '';
+    if (box) box.classList.toggle('is-err', !!code);
+    input.setAttribute('aria-invalid', code ? 'true' : 'false');
+    if (msg) {
+      msg.textContent = text;
+      msg.hidden = !code;
+    }
   }
 
   function flash(text, ms) {
@@ -239,40 +169,46 @@
     /* اجرت و مالیات فقط برای طلای نو؛ سود آب‌شده با عنوان کارمزد نمایش داده می‌شود */
     el.wageField.hidden = !hasWage;
     el.wageRow.hidden = !hasWage;
-    el.profitFieldLabel.textContent = isMelted ? 'کارمزد (٪)' : 'سود فروشنده (٪)';
+    el.profitFieldLabel.textContent = t(isMelted ? 'field.commission' : 'field.profit');
     el.taxField.hidden = isMelted;
     el.profitTaxGrid.classList.toggle('is-melted', isMelted);
-    el.profitRow.hidden = false;
     el.taxRow.hidden = isMelted;
+
+    /* خطای ورودی‌ها */
+    setFieldError(el.weight, c.errors.weight);
+    setFieldError(el.wage, c.errors.wage);
+    setFieldError(el.profit, c.errors.profit);
+    setFieldError(el.tax, c.errors.tax);
+    setFieldError(el.price, online ? null : c.errors.price, true);
 
     /* فیلد قیمت */
     el.price.readOnly = online;
     if (document.activeElement !== el.price) {
       el.price.value = online
         ? (net.price > 0 ? grouped.format(net.price) : '')
-        : (num(S.manual) > 0 ? grouped.format(num(S.manual)) : '');
+        : (c.errors.price ? S.manual : (amountNum(S.manual) > 0 ? grouped.format(amountNum(S.manual)) : ''));
     }
 
-    /* پیام منبع قیمت — «نرخ» ساعت خود tgju است، «بررسی» ساعت همین دستگاه */
-    var checked = net.at ? clock.format(new Date(net.at)) : '';
+    /* پیام منبع قیمت — «نرخ» ساعت خود منبع است، «بررسی» ساعت همین دستگاه */
+    var checked = net.at ? t('hint.checked', { time: clock.format(new Date(net.at)) }) : '';
     if (online) {
-      if (net.status === 'loading' && !net.price) setHint('در حال دریافت قیمت…');
-      else if (net.price && net.status === 'ok') setHint('نرخ ' + (net.source || 'tgju') + ' ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
-      else if (net.price) setHint('نرخ ذخیره‌شده ' + (net.time || '—') + (checked ? ' · بررسی ' + checked : ''));
-      else if (net.status === 'error') setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
-      else setHint('در حال دریافت قیمت…');
-    } else if (net.status === 'error' && !net.price && !(num(S.manual) > 0)) {
-      setHint('دریافت قیمت آنلاین ممکن نشد — قیمت را دستی وارد کنید', true);
+      if (net.status === 'loading' && !net.price) setHint(t('hint.loading'));
+      else if (net.price && net.status === 'ok') setHint(t('hint.rate', { src: net.source || 'tgju', time: net.time || '—' }) + checked);
+      else if (net.price) setHint(t('hint.cached', { time: net.time || '—' }) + checked);
+      else if (net.status === 'error') setHint(t('hint.error'), true);
+      else setHint(t('hint.loading'));
+    } else if (net.status === 'error' && !net.price && !(amountNum(S.manual) > 0)) {
+      setHint(t('hint.error'), true);
     } else {
-      setHint('قیمت دستی');
+      setHint(t('hint.manual'));
     }
 
     if (notice.until > Date.now() && notice.text) setHint(notice.text);
 
     /* قیمت هر گرم برای عیار انتخاب‌شده — فقط برای نرخ آنلاین که ۱۸ عیار است */
-    if (online && c.karat !== 18 && c.perGram > 0) {
+    if (online && c.karat !== 18 && c.perGram > 0n) {
       el.karatHint.hidden = false;
-      el.karatHint.textContent = 'هر گرم ' + tomans(c.karat) + ' عیار: ' + tomans(c.perGram) + ' تومان';
+      el.karatHint.textContent = t('hint.karat', { k: tomans(c.karat), p: tomans(c.perGram) });
     } else {
       el.karatHint.hidden = true;
     }
@@ -284,27 +220,27 @@
     el.sell.classList.toggle('is-long', sellText.length > 12);
     el.sell.classList.toggle('is-tiny', sellText.length > 16);
     el.value.textContent = c.ready ? tomans(c.value) : '—';
-    el.wageLbl.textContent = hasWage ? 'اجرت (' + pctFmt.format(c.pct) + '٪)' : 'اجرت';
+    el.wageLbl.textContent = hasWage ? t('row.wagePct', { p: pctFmt.format(c.pct) }) : t('row.wage');
     el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
-    el.profitLbl.textContent = (isMelted ? 'کارمزد' : 'سود فروشنده') + ' (' + pctFmt.format(c.profitPct) + '٪)';
+    el.profitLbl.textContent = t(isMelted ? 'row.commission' : 'row.profit', { p: pctFmt.format(c.profitPct) });
     el.profitAmt.textContent = c.ready ? tomans(c.profitAmt) : '—';
-    el.taxLbl.textContent = 'مالیات ارزش افزوده (' + pctFmt.format(c.taxPct) + '٪)';
+    el.taxLbl.textContent = t('row.tax', { p: pctFmt.format(c.taxPct) });
     el.taxAmt.textContent = c.ready ? tomans(c.taxAmt) : '—';
     el.buy.textContent = c.ready ? tomans(c.buy) : '—';
 
     var diffAmt = c.sell - c.buy;
     if (!c.ready) {
       el.diff.classList.remove('is-zero');
-      el.diffLbl.textContent = 'تفاوت خرید و فروش';
+      el.diffLbl.textContent = t('diff.label');
       el.diffVal.textContent = '—';
-    } else if (diffAmt > 0) {
+    } else if (diffAmt > 0n) {
       el.diff.classList.remove('is-zero');
-      el.diffLbl.textContent = 'تفاوت خرید و فروش';
-      el.diffVal.textContent = tomans(diffAmt) + ' تومان';
+      el.diffLbl.textContent = t('diff.label');
+      el.diffVal.textContent = tomans(diffAmt) + ' ' + t('unit.toman');
     } else {
       el.diff.classList.add('is-zero');
-      el.diffLbl.textContent = (isMelted ? 'بدون کارمزد' : 'بدون اجرت') + ' — اختلافی وجود ندارد';
-      el.diffVal.textContent = '۰ تومان';
+      el.diffLbl.textContent = t(isMelted ? 'diff.zeroMelted' : 'diff.zeroNew');
+      el.diffVal.textContent = tomans(0) + ' ' + t('unit.toman');
     }
 
     /* دکمه بروزرسانی */
@@ -315,7 +251,7 @@
     /* نرخ زنده در هدر */
     el.rate.hidden = !(net.price > 0);
     if (net.price > 0) {
-      el.rateVal.textContent = tomans(net.price) + ' تومان';
+      el.rateVal.textContent = tomans(net.price) + ' ' + t('unit.toman');
       el.rate.setAttribute('data-state', net.status === 'ok' ? 'ok' : 'stale');
     }
   }
@@ -421,15 +357,14 @@
     if (mode === S.mode) return;
     if (mode === 'online' && net.status === 'error' && !net.price) {
       loadOnline(true, true).then(function () {
-        if (net.status !== 'ok') flash('دریافت قیمت آنلاین ناموفق بود', 2600);
+        if (net.status !== 'ok') flash(t('flash.refreshFail'), 2600);
       });
     }
 
     /* قیمت دستی قبلی را هنگام جابه‌جایی بین حالت‌ها حفظ می‌کنیم؛ نرخ آنلاین
        ۱۸ عیار است، پس برای حالت دستی به قیمت همان عیارِ انتخاب‌شده تبدیل می‌شود */
     if (mode === 'manual' && !S.manual && net.price > 0) {
-      var k = Number(S.karat) || 18;
-      S.manual = grouped.format(Math.round(net.price * k / 18));
+      S.manual = grouped.format(G.round(G.mul(G.F(net.price), G.F(Number(S.karat) || 18, 18))));
     }
     S.mode = mode;
     if (mode === 'online' && !net.price) loadOnline(false);
@@ -444,9 +379,9 @@
         if (net.status === 'ok') {
           el.refresh.classList.add('is-done');
           setTimeout(function () { el.refresh.classList.remove('is-done'); }, 1500);
-          flash('بررسی شد · نرخ ' + (net.time || '—'), 2600);
+          flash(t('flash.checked', { time: net.time || '—' }), 2600);
         } else {
-          flash('بروزرسانی ناموفق بود — دوباره بزنید', 2600);
+          flash(t('flash.retry'), 2600);
         }
       });
     }
@@ -466,15 +401,16 @@
 
   el.price.addEventListener('input', function () {
     if (S.mode !== 'manual') return;
-    groupLive(el.price);
+    /* فقط وقتی همه‌چیز رقم یا جداکننده است گروه‌بندی می‌شود؛ وگرنه متن دست‌نخورده می‌ماند تا خطا دیده شود */
+    if (/^[\d۰-۹٠-٩,٬\s]*$/.test(el.price.value)) groupLive(el.price);
     S.manual = el.price.value;
     paint();
   });
 
   el.price.addEventListener('blur', function () {
     if (S.mode !== 'manual') return;
-    var v = num(el.price.value);
-    S.manual = v > 0 ? grouped.format(v) : '';
+    var r = G.parseAmount(el.price.value);
+    if (r.ok) S.manual = G.toNumber(r.value) > 0 ? grouped.format(G.toNumber(r.value)) : '';
     paint();
   });
 
@@ -526,13 +462,7 @@
     localStorage.removeItem('goldcalc.v2');
   } catch (e) {}
 
-  if (!el.karat.querySelector('option[value="' + S.karat + '"]')) S.karat = '18';
-  el.weight.value = S.weight;
-  el.wage.value = S.wage;
-  el.profit.value = S.profit;
-  el.tax.value = S.tax;
   el.karat.value = S.karat;
-
   paint();
   loadOnline(false);
 

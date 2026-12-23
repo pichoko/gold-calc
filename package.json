@@ -1,0 +1,8 @@
+{
+  "name": "gold-calc",
+  "private": true,
+  "description": "محاسبه‌گر طلا",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

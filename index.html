@@ -59,6 +59,7 @@
         <div class="box">
           <input id="weight" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۱">
         </div>
+        <div class="ferr" id="weightErr" role="alert" hidden></div>
       </div>
       <div class="field">
         <label class="lbl" for="karat">عیار</label>
@@ -85,6 +86,7 @@
       <div class="box">
         <input id="wage" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۱۵">
       </div>
+        <div class="ferr" id="wageErr" role="alert" hidden></div>
     </div>
 
     <div class="grid2" id="profitTaxGrid">
@@ -93,12 +95,14 @@
         <div class="box">
           <input id="profit" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۷">
         </div>
+        <div class="ferr" id="profitErr" role="alert" hidden></div>
       </div>
       <div class="field" id="taxField">
         <label class="lbl" for="tax">مالیات (٪)</label>
         <div class="box">
           <input id="tax" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۱۰">
         </div>
+        <div class="ferr" id="taxErr" role="alert" hidden></div>
       </div>
     </div>
 
@@ -122,6 +126,7 @@
       <div class="box">
         <input id="price" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="—">
       </div>
+      <div class="ferr" id="priceErr" role="alert" hidden></div>
       <div class="hints">
         <div class="hint" id="hint"></div>
         <div class="hint karat" id="karatHint" hidden></div>
@@ -175,6 +180,8 @@
   <p style="text-align:center;padding:24px;font-family:system-ui">برای استفاده از ماشین‌حساب، جاوااسکریپت را فعال کنید.</p>
 </noscript>
 
+<script src="calc.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script>
   /* نصب روی صفحه‌ی اصلی اندروید و بازشدن بدون اینترنت */

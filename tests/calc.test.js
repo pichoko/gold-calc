@@ -1,0 +1,82 @@
+/* اجرا: node --test tests/ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const G = require('../calc.js');
+
+const base = { type: 'new', mode: 'manual', karat: '18', weight: '', wage: '', profit: '', tax: '', price: '10000000' };
+const run = (o) => G.calculate(Object.assign({}, base, o));
+const s = (v) => String(v);
+
+test('فرمول طلای نو با درصدهای وارد‌شده', () => {
+  const r = run({ weight: '2', wage: '15', profit: '7', tax: '10' });
+  assert.equal(s(r.value), '20000000');
+  assert.equal(s(r.wageAmt), '3000000');
+  assert.equal(s(r.profitAmt), '1610000');
+  assert.equal(s(r.taxAmt), '461000');
+  assert.equal(s(r.sell), '25071000');
+  assert.equal(s(r.buy), '20000000');
+  assert.equal(r.ready, true);
+});
+
+test('فیلدهای خالی (عدد خاکستری) صفر حساب می‌شوند', () => {
+  const r = run({ weight: '2' });
+  assert.equal(s(r.sell), '20000000');
+  assert.equal(r.pct, 0);
+  assert.equal(r.profitPct, 0);
+  assert.equal(r.taxPct, 0);
+});
+
+test('آب‌شده: فقط کارمزد، بدون اجرت و مالیات', () => {
+  const r = run({ type: 'melted', weight: '10', wage: '15', profit: '1', tax: '10' });
+  assert.equal(s(r.wageAmt), '0');
+  assert.equal(s(r.taxAmt), '0');
+  assert.equal(s(r.profitAmt), '1000000');
+  assert.equal(s(r.sell), '101000000');
+});
+
+test('حالت آنلاین قیمت ۱۸ عیار را به عیار انتخابی تبدیل می‌کند', () => {
+  const r = run({ mode: 'online', karat: '24', weight: '1', price: 10000000 });
+  assert.equal(s(r.perGram), '13333333');
+  assert.equal(s(r.value), '13333333');
+});
+
+test('ممیز با ٫ ، / ، , و . یکسان خوانده می‌شود', () => {
+  for (const w of ['2.5', '2,5', '۲/۵', '۲٫۵', '٢٫٥', '2،5', ' ۲.۵ ']) {
+    const r = run({ weight: w });
+    assert.equal(s(r.value), '25000000', 'وزن ' + w);
+    assert.deepEqual(r.errors, {}, 'وزن ' + w);
+  }
+});
+
+test('ورودی نامعتبر خطا می‌دهد و محاسبه انجام نمی‌شود', () => {
+  for (const w of ['1.2.3', 'abc', '۲/۵/۱', '.', '-3', '1e3']) {
+    const r = run({ weight: w });
+    assert.equal(r.errors.weight, 'format', 'وزن ' + w);
+    assert.equal(r.ready, false, 'وزن ' + w);
+  }
+});
+
+test('درصد بیشتر از ۱۰۰ خطای max100 می‌دهد', () => {
+  const r = run({ weight: '1', wage: '150' });
+  assert.equal(r.errors.wage, 'max100');
+  assert.equal(r.ready, false);
+});
+
+test('قیمت دستی با جداکننده‌های مختلف', () => {
+  for (const p of ['10,000,000', '۱۰٬۰۰۰٬۰۰۰', '10.000.000', '10000000']) {
+    assert.equal(s(run({ weight: '1', price: p }).value), '10000000', p);
+  }
+  assert.equal(run({ weight: '1', price: '10.5' }).errors.price, 'format');
+});
+
+test('دقت: ۰٫۳ × ۱۰٬۰۰۰ بدون خطای ممیز شناور', () => {
+  const r = run({ weight: '0.3', price: '10000' });
+  assert.equal(s(r.value), '3000');
+});
+
+test('گرد کردن اعداد منفی و مثبت', () => {
+  assert.equal(G.round(G.F(5, 2)), 3n);
+  assert.equal(G.round(G.F(-5, 2)), -3n);
+  assert.equal(G.round(G.F(-4, 3)), -1n);
+  assert.equal(G.floor(G.F(-4, 3)), -2n);
+});
