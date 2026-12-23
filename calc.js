@@ -113,7 +113,7 @@
   /*
      طلای نو:
        ارزش طلا       = وزن (گرم؛ مثقال × ۴٫۶۰۸) × قیمت هر گرم همان عیار
-       اجرت           = ارزش طلا × درصد اجرت
+       اجرت           = ارزش طلا × درصد اجرت  (یا: وزن به گرم × اجرت هر گرم به تومان)
        سود فروشنده    = (ارزش طلا + اجرت) × درصد سود
        مالیات         = (اجرت + سود) × درصد مالیات
        قیمت فروش      = ارزش طلا + اجرت + سود + مالیات
@@ -142,12 +142,21 @@
     var perGram = manual ? p.value : mul(p.value, ratio);
     var value = mul(grams, perGram);
 
-    var wageExact = ZERO, wagePct = ZERO;
+    /* اجرت: درصدی از ارزش طلا، یا مبلغ ثابت برای هر گرم (wageMode = 'toman') */
+    var wageExact = ZERO, wagePct = ZERO, wagePerGram = ZERO;
+    var wageByAmount = opts.wageMode === 'toman';
     if (!isMelted) {
-      var wp = parsePercent(opts.wage);
-      if (!wp.ok) errors.wage = wp.error;
-      wagePct = wp.value;
-      wageExact = pct(value, wagePct);
+      if (wageByAmount) {
+        var wa = parseAmount(opts.wage);
+        if (!wa.ok) errors.wage = wa.error;
+        wagePerGram = wa.value;
+        wageExact = mul(grams, wagePerGram);
+      } else {
+        var wp = parsePercent(opts.wage);
+        if (!wp.ok) errors.wage = wp.error;
+        wagePct = wp.value;
+        wageExact = pct(value, wagePct);
+      }
     }
     var pp = parsePercent(opts.profit);
     if (!pp.ok) errors.profit = pp.error;
@@ -172,6 +181,7 @@
       perGram: round(perGram),
       valueExact: value,
       value: gold,
+      wageMode: wageByAmount ? 'toman' : 'pct', wagePerGram: round(wagePerGram),
       pct: toNumber(wagePct), profitPct: toNumber(pp.value), taxPct: toNumber(taxPct),
       wageAmt: wageAmt, profitAmt: profitAmt, taxAmt: taxAmt,
       sell: gold + wageAmt + profitAmt + taxAmt,

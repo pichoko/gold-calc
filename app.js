@@ -14,7 +14,7 @@
   }
 
   var HAS_WAGE = { new: true, melted: false };
-  var DEFAULTS = { type: 'new', weight: '', unit: 'gram', karat: '18', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
+  var DEFAULTS = { type: 'new', weight: '', unit: 'gram', karat: '18', wageMode: 'pct', wage: '', profit: '', tax: '', mode: 'online', manual: '' };
 
   /* ── قالب‌بندی اعداد ── */
   var money = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 });
@@ -79,7 +79,7 @@
   var notice = { text: '', until: 0, timer: 0 };
 
   var el = {
-    segType: $id('segType'), segMode: $id('segMode'), segUnit: $id('segUnit'), weightHint: $id('weightHint'),
+    segType: $id('segType'), segMode: $id('segMode'), segUnit: $id('segUnit'), segWage: $id('segWage'), wageFieldLabel: $id('wageFieldLabel'), weightHint: $id('weightHint'),
     weight: $id('weight'), karat: $id('karat'), wage: $id('wage'), price: $id('price'),
     profit: $id('profit'), tax: $id('tax'),
     profitFieldLabel: $id('profitFieldLabel'),
@@ -99,7 +99,7 @@
   function calc() {
     return G.calculate({
       weight: S.weight, unit: S.unit, karat: S.karat, type: S.type,
-      wage: S.wage, profit: S.profit, tax: S.tax,
+      wageMode: S.wageMode, wage: S.wage, profit: S.profit, tax: S.tax,
       price: S.mode === 'online' ? net.price : S.manual,
       mode: S.mode
     });
@@ -173,6 +173,11 @@
       b.classList.toggle('is-active', active);
       b.setAttribute('aria-pressed', String(active));
     });
+    Array.prototype.forEach.call(el.segWage.querySelectorAll('[data-wage]'), function (b) {
+      var active = b.getAttribute('data-wage') === S.wageMode;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
     Array.prototype.forEach.call(el.segMode.querySelectorAll('[data-mode]'), function (b) {
       var active = b.getAttribute('data-mode') === S.mode;
       b.classList.toggle('is-active', active);
@@ -183,6 +188,10 @@
     /* اجرت و مالیات فقط برای طلای نو؛ سود آب‌شده با عنوان کارمزد نمایش داده می‌شود */
     el.wageField.hidden = !hasWage;
     el.wageRow.hidden = !hasWage;
+    var byAmount = S.wageMode === 'toman';
+    el.wageFieldLabel.textContent = t(byAmount ? 'field.wageToman' : 'field.wagePct');
+    el.wage.placeholder = byAmount ? money.format(1500000) : money.format(15);
+    el.wage.setAttribute('inputmode', byAmount ? 'numeric' : 'decimal');
     el.profitFieldLabel.textContent = t(isMelted ? 'field.commission' : 'field.profit');
     /* عدد راهنمای کارمزد آب‌شده معمولاً حدود ۱٪ است، نه ۷٪ سود طلای نو */
     el.profit.placeholder = isMelted ? money.format(1) : money.format(7);
@@ -197,7 +206,7 @@
 
     /* خطای ورودی‌ها */
     setFieldError(el.weight, c.errors.weight);
-    setFieldError(el.wage, c.errors.wage);
+    setFieldError(el.wage, c.errors.wage, byAmount);
     setFieldError(el.profit, c.errors.profit);
     setFieldError(el.tax, c.errors.tax);
     setFieldError(el.price, online ? null : c.errors.price, true);
@@ -241,7 +250,9 @@
     el.sell.classList.toggle('is-long', sellText.length > 12);
     el.sell.classList.toggle('is-tiny', sellText.length > 16);
     el.value.textContent = c.ready ? tomans(c.value) : '—';
-    el.wageLbl.textContent = hasWage ? t('row.wagePct', { p: pctFmt.format(c.pct) }) : t('row.wage');
+    el.wageLbl.textContent = !hasWage ? t('row.wage')
+      : byAmount ? t('row.wageToman', { p: tomans(c.wagePerGram) })
+      : t('row.wagePct', { p: pctFmt.format(c.pct) });
     el.wageAmt.textContent = c.ready ? tomans(c.wageAmt) : '—';
     el.profitLbl.textContent = t(isMelted ? 'row.commission' : 'row.profit', { p: pctFmt.format(c.profitPct) });
     el.profitAmt.textContent = c.ready ? tomans(c.profitAmt) : '—';
@@ -416,7 +427,21 @@
   });
 
   el.weight.addEventListener('input', function () { S.weight = el.weight.value; paint(); });
-  el.wage.addEventListener('input', function () { S.wage = el.wage.value; paint(); });
+  el.wage.addEventListener('input', function () {
+    if (S.wageMode === 'toman' && /^[\d۰-۹٠-٩,٬\s]*$/.test(el.wage.value)) groupLive(el.wage);
+    S.wage = el.wage.value;
+    paint();
+  });
+
+  /* عوض‌کردن درصد/تومان معنی عدد را عوض می‌کند، پس فیلد اجرت خالی می‌شود */
+  el.segWage.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-wage]');
+    if (!btn || btn.getAttribute('data-wage') === S.wageMode) return;
+    S.wageMode = btn.getAttribute('data-wage');
+    S.wage = '';
+    el.wage.value = '';
+    paint();
+  });
   el.profit.addEventListener('input', function () { S.profit = el.profit.value; paint(); });
   el.tax.addEventListener('input', function () { S.tax = el.tax.value; paint(); });
 

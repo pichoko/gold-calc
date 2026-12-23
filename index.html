@@ -102,7 +102,14 @@
     </div>
 
     <div class="field" id="wageField">
-      <label class="lbl" for="wage">اجرت ساخت (٪)</label>
+      <div class="lrow">
+        <label class="lbl" for="wage" id="wageFieldLabel">اجرت ساخت (٪)</label>
+        <div class="mini mini-xs" id="segWage" role="group" aria-label="نوع اجرت" data-thumb>
+          <span class="seg-thumb"></span>
+          <button type="button" data-wage="pct">درصد</button>
+          <button type="button" data-wage="toman">تومان</button>
+        </div>
+      </div>
       <div class="box">
         <input id="wage" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="۱۵">
       </div>

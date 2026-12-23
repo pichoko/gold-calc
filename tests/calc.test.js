@@ -108,3 +108,27 @@ test('در حالت دستی عیار قیمت را تغییر نمی‌دهد �
   const r = run({ karat: 'p705', unit: 'mithqal', weight: '1', price: '10000000' });
   assert.equal(s(r.value), '46080000');
 });
+
+test('اجرت به‌صورت مبلغ برای هر گرم', () => {
+  const r = run({ weight: '2', wageMode: 'toman', wage: '1,500,000', profit: '7', tax: '10' });
+  assert.equal(s(r.wageAmt), '3000000');
+  assert.equal(s(r.profitAmt), '1610000');
+  assert.equal(s(r.taxAmt), '461000');
+  assert.equal(s(r.sell), '25071000');
+  assert.equal(s(r.wagePerGram), '1500000');
+  assert.equal(r.wageMode, 'toman');
+});
+
+test('اجرت مبلغی با وزن مثقال روی گرم واقعی حساب می‌شود', () => {
+  const r = run({ weight: '1', unit: 'mithqal', wageMode: 'toman', wage: '1000000' });
+  assert.equal(s(r.wageAmt), '4608000');
+});
+
+test('اجرت مبلغی بیشتر از ۱۰۰ خطای درصد نمی‌دهد ولی متن نامعتبر خطا دارد', () => {
+  assert.deepEqual(run({ weight: '1', wageMode: 'toman', wage: '250000' }).errors, {});
+  assert.equal(run({ weight: '1', wageMode: 'toman', wage: '2.5' }).errors.wage, 'format');
+});
+
+test('اجرت مبلغی روی آب‌شده اعمال نمی‌شود', () => {
+  assert.equal(s(run({ type: 'melted', weight: '1', wageMode: 'toman', wage: '1000000' }).wageAmt), '0');
+});
