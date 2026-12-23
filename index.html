@@ -6,6 +6,16 @@
 <title>محاسبه‌گر طلا</title>
 <meta name="description" content="محاسبه قیمت خرید و فروش طلا بر اساس وزن، عیار، اجرت و قیمت لحظه‌ای طلا">
 <meta name="theme-color" content="#08080a">
+<script>
+  /* پوسته پیش از رنگ‌آمیزی صفحه انتخاب می‌شود تا صفحه چشمک نزند: انتخاب کاربر، وگرنه تنظیم گوشی */
+  (function () {
+    var v = null;
+    try { v = localStorage.getItem('gold-calc-theme'); } catch (e) {}
+    if (v !== 'light' && v !== 'dark') v = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', v);
+    document.querySelector('meta[name=theme-color]').setAttribute('content', v === 'light' ? '#f6f3ec' : '#08080a');
+  })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -41,6 +51,10 @@
         <i></i>
         <span id="rateVal">—</span>
       </div>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="حالت روشن یا تیره" title="حالت روشن یا تیره">
+        <svg class="theme-ico-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 14.6A7.5 7.5 0 0 1 9.4 5a7.5 7.5 0 1 0 9.6 9.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <svg class="theme-ico-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.8" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
       <button type="button" class="icon-btn" id="helpBtn" aria-label="راهنما" title="راهنما" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.6-2.2 2-2.2 3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="16.6" r=".9" fill="currentColor"/></svg>
       </button>

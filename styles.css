@@ -26,6 +26,11 @@
   --gold:#e6c684;
   --gold-hi:#f9e9c4;
   --gold-lo:#b89355;
+  --danger:#e0a0a0;
+  --success:#8fd19e;
+  --sheet:#111114;
+  --num:#dedde4;
+  --num-strong:#f4f3f0;
   --r-lg:24px;
   --r-md:16px;
 }
@@ -136,7 +141,7 @@ h1{
   width:min(440px,100%);max-width:100%;max-height:min(86vh,720px);
   margin:auto auto 0;padding:0;
   border:1px solid var(--line-strong);border-bottom:0;border-radius:var(--r-lg) var(--r-lg) 0 0;
-  background:#111114;color:var(--ink);
+  background:var(--sheet);color:var(--ink);
   font:inherit;
 }
 @media (min-width:600px){.sheet{margin:auto;border-bottom:1px solid var(--line-strong);border-radius:var(--r-lg)}}
@@ -145,7 +150,7 @@ h1{
 @keyframes sheetIn{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
 .sheet-head h2{margin:0;font-size:15px;font-weight:600}
-.sheet-body{overflow:auto;padding:4px 16px calc(18px + env(safe-area-inset-bottom));font-size:13px;line-height:1.95;color:#cfcfd6}
+.sheet-body{overflow:auto;padding:4px 16px calc(18px + env(safe-area-inset-bottom));font-size:13px;line-height:1.95;color:var(--num)}
 .sheet-body h3{margin:16px 0 4px;font-size:13.5px;color:var(--gold-hi);font-weight:600}
 .sheet-body p{margin:0 0 6px}
 .sheet-body ul{margin:0 0 6px;padding-inline-start:18px}
@@ -349,12 +354,12 @@ h1{
   font-weight:400;
 }
 .hint.karat{color:var(--gold);opacity:.85}
-.hint.is-err{color:#d99a9a}
+.hint.is-err{color:var(--danger)}
 
 /* خطای ورودی */
 .box.is-err{border-color:rgba(217,128,128,.6);background:rgba(217,128,128,.06)}
 .box.is-err:focus-within{border-color:rgba(217,128,128,.8);box-shadow:0 0 0 4px rgba(217,128,128,.08)}
-.ferr{font-size:11.5px;line-height:1.55;color:#e0a0a0}
+.ferr{font-size:11.5px;line-height:1.55;color:var(--danger)}
 
 /* ── result ─────────────────────────────── */
 
@@ -428,7 +433,7 @@ h1{
   font-weight:600;
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
-  color:#dedde4;
+  color:var(--num);
 }
 
 .divider{
@@ -438,7 +443,7 @@ h1{
 }
 
 .rrow.buy{font-size:14px;padding:2px 0}
-.rrow.buy b{color:#f4f3f0;font-size:15px}
+.rrow.buy b{color:var(--num-strong);font-size:15px}
 
 .diff{
   display:flex;
@@ -504,7 +509,7 @@ h1{
 .tool-out{font-size:12.5px;line-height:1.9;color:var(--muted)}
 .tool-out:empty{display:none}
 .tool-out b{color:var(--gold-hi);font-weight:700;font-size:15px}
-.tool-out .warn{color:#e0a0a0}
+.tool-out .warn{color:var(--danger)}
 .tool-out .row{display:flex;justify-content:space-between;gap:12px}
 .tool-out .row b{font-size:13px}
 .tool-act{align-self:flex-start}
@@ -516,8 +521,8 @@ h1{
 .coin-price{font-size:13.5px;font-weight:600;color:var(--gold-hi);text-align:left}
 .coin-sub{font-size:11px;color:var(--muted-2)}
 .coin-ch{font-size:11px;text-align:left;color:var(--muted-2)}
-.coin-ch.gain{color:#8fd19e}
-.coin-ch.loss{color:#e0a0a0}
+.coin-ch.gain{color:var(--success)}
+.coin-ch.loss{color:var(--danger)}
 .chart{position:relative;min-height:150px;font-size:11px;color:var(--muted)}
 .chart svg{display:block;width:100%;height:150px;overflow:visible;touch-action:pan-y}
 .chart .c-line{fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -529,8 +534,8 @@ h1{
 .chart-tip b{color:var(--gold-hi);font-weight:600}
 .chart-msg{display:flex;align-items:center;justify-content:center;min-height:150px;text-align:center;line-height:1.8}
 .tool-note{margin:0;font-size:11.5px;line-height:1.7;color:var(--muted)}
-.tool-out .gain{color:#8fd19e}
-.tool-out .loss{color:#e0a0a0}
+.tool-out .gain{color:var(--success)}
+.tool-out .loss{color:var(--danger)}
 .offers{display:flex;flex-direction:column;gap:10px}
 .offer{
   display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;
@@ -552,8 +557,8 @@ h1{
 .offer-res b{color:var(--ink);font-weight:600}
 .offer.is-best .offer-res b{color:var(--gold-hi)}
 .offer-res .tag{color:var(--gold)}
-.offer-res .more{color:#e0a0a0}
-.offer-res .bad{color:#e0a0a0}
+.offer-res .more{color:var(--danger)}
+.offer-res .bad{color:var(--danger)}
 .tool-act[hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){
@@ -586,3 +591,51 @@ button:focus-visible, .app-footer a:focus-visible{outline:2px solid var(--gold);
   margin:2px 0 0;
   color:var(--muted-2);
 }
+
+/* ── حالت روشن ──────────────────────────────────────────────
+   با html[data-theme="light"] فعال می‌شود؛ پیش‌فرض از تنظیم گوشی پیروی می‌کند. */
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f6f3ec;
+  --ink:#1c1b18;
+  --muted:#686770;
+  --muted-2:#7c7b84;
+  --line:rgba(30,25,15,.09);
+  --line-strong:rgba(30,25,15,.17);
+  --surface:rgba(30,25,15,.035);
+  --surface-2:rgba(30,25,15,.055);
+  --gold:#a67828;
+  --gold-hi:#7d5917;
+  --gold-lo:#c9a25e;
+  --danger:#b23b37;
+  --success:#24804a;
+  --sheet:#fffdf8;
+  --num:#2b2a27;
+  --num-strong:#14130f;
+}
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="light"] body::before{
+  background:
+    radial-gradient(120% 55% at 50% -18%, rgba(214,170,90,.22), transparent 62%),
+    radial-gradient(90% 45% at 108% 104%, rgba(214,170,90,.1), transparent 62%);
+}
+html[data-theme="light"] .card,
+html[data-theme="light"] .out{
+  background:#fffdf9;
+  box-shadow:0 24px 50px -38px rgba(60,40,10,.45), inset 0 1px 0 #fff;
+}
+html[data-theme="light"] .out::before{background:radial-gradient(closest-side,rgba(214,170,90,.2),transparent 72%)}
+html[data-theme="light"] .tool{background:#fffdf9}
+html[data-theme="light"] .box select option{background:#fff;color:#1c1b18}
+html[data-theme="light"] .seg-thumb{background:linear-gradient(180deg,#f6e3b4,#e2bf78);box-shadow:0 8px 20px -12px rgba(166,120,40,.7)}
+html[data-theme="light"] .mini .seg-thumb{background:#fff;box-shadow:0 1px 3px rgba(30,25,15,.16)}
+html[data-theme="light"] .hero b{background-image:linear-gradient(180deg,#4a340c 10%,#7d5917 60%,#a67828)}
+html[data-theme="light"] .diff{border-color:rgba(166,120,40,.4);background:rgba(214,170,90,.12)}
+html[data-theme="light"] .diff.is-zero{background:rgba(30,25,15,.03)}
+html[data-theme="light"] .share{border-color:rgba(166,120,40,.35);background:rgba(214,170,90,.12)}
+html[data-theme="light"] .offer.is-best{border-color:rgba(166,120,40,.5);background:rgba(214,170,90,.1)}
+html[data-theme="light"] .mark{background:linear-gradient(180deg,rgba(214,170,90,.3),rgba(214,170,90,.08));border-color:rgba(166,120,40,.3)}
+html[data-theme="light"] .sheet::backdrop{background:rgba(30,25,15,.35)}
+.theme-ico-sun{display:none}
+html[data-theme="light"] .theme-ico-sun{display:block}
+html[data-theme="light"] .theme-ico-moon{display:none}

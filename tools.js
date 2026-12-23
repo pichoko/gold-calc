@@ -96,8 +96,8 @@
         'aria-label': t('chart.aria', { n: A.money.format(points.length) }) });
       var defs = svgEl('defs', {});
       var grad = svgEl('linearGradient', { id: 'cFill', x1: '0', y1: '0', x2: '0', y2: '1' });
-      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#e6c684', 'stop-opacity': '.28' }));
-      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#e6c684', 'stop-opacity': '0' }));
+      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': 'var(--gold)', 'stop-opacity': '.28' }));
+      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': 'var(--gold)', 'stop-opacity': '0' }));
       defs.appendChild(grad);
       svg.appendChild(defs);
       [0.25, 0.5, 0.75].forEach(function (f) { svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: PAD + (H - 2 * PAD) * f, y2: PAD + (H - 2 * PAD) * f, class: 'c-grid' })); });

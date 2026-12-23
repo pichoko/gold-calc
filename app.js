@@ -600,6 +600,33 @@
   var basePaint = paint;
   paint = function () { basePaint(); for (var i = 0; i < paintHooks.length; i++) paintHooks[i](); };
 
+  /* ── حالت روشن و تیره ── */
+  var themeBtn = $id('themeBtn');
+  function setTheme(v) {
+    document.documentElement.setAttribute('data-theme', v);
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', v === 'light' ? '#f6f3ec' : '#08080a');
+    themeBtn.setAttribute('aria-pressed', String(v === 'light'));
+    themeBtn.setAttribute('aria-label', t(v === 'light' ? 'theme.toDark' : 'theme.toLight'));
+    themeBtn.title = themeBtn.getAttribute('aria-label');
+  }
+  setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  themeBtn.addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    try { localStorage.setItem('gold-calc-theme', next); } catch (e) {}
+  });
+  /* اگر کاربر خودش انتخاب نکرده، با عوض‌شدن تنظیم گوشی پوسته هم عوض شود */
+  if (window.matchMedia) {
+    var mq = matchMedia('(prefers-color-scheme: light)');
+    var follow = function () {
+      var saved = null;
+      try { saved = localStorage.getItem('gold-calc-theme'); } catch (e) {}
+      if (saved !== 'light' && saved !== 'dark') setTheme(mq.matches ? 'light' : 'dark');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
+  }
+
   /* ── راهنما ── */
   var guide = $id('guide');
   function openGuide() {
