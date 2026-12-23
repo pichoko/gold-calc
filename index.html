@@ -211,6 +211,23 @@
     <h2 class="tools-title" id="toolsTitle">ابزارها</h2>
     <p class="tools-sub">با همان وزن، عیار، قیمت و درصدهای بالا کار می‌کنند.</p>
 
+    <details class="tool" id="toolChart">
+      <summary>
+        <span class="tool-name">نمودار قیمت طلای ۱۸ عیار</span>
+        <span class="tool-desc">روند قیمت هر گرم در روزهای اخیر</span>
+      </summary>
+      <div class="tool-body">
+        <div class="mini" id="segRange" role="group" aria-label="بازه‌ی نمودار" data-thumb>
+          <span class="seg-thumb"></span>
+          <button type="button" data-days="7">۷ روز</button>
+          <button type="button" data-days="30" class="is-active">۳۰ روز</button>
+          <button type="button" data-days="90">۹۰ روز</button>
+        </div>
+        <div class="chart" id="chart" aria-live="polite"></div>
+        <div class="tool-out" id="chartOut"></div>
+      </div>
+    </details>
+
     <details class="tool" id="toolReverse">
       <summary>
         <span class="tool-name">محاسبه‌ی برعکس از فاکتور</span>

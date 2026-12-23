@@ -26,6 +26,161 @@
   /* پیام «اول ورودی‌های بالا را کامل کنید» */
   function needInputs() { return '<span>' + esc(t('tool.needInputs')) + '</span>'; }
 
+  /* ── نمودار قیمت ── */
+  (function () {
+    var tool = $id('toolChart'), box = $id('chart'), out = $id('chartOut'), seg = $id('segRange');
+    if (!tool) return;
+    var LOCAL_KEY = 'gold-calc-history';
+    var days = 30, cache = {}, loading = {}, failed = {};
+    var digits = new Intl.NumberFormat('fa-IR', { useGrouping: false });
+
+    /* قیمت‌هایی که این دستگاه دیده، روزی یک عدد؛ اگر سرور تاریخچه نداد از این‌ها نمودار ساخته می‌شود.
+       فقط قیمت بازار ذخیره می‌شود، نه عددهای کاربر. */
+    function readLocal() {
+      try { var v = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; }
+      catch (e) { return {}; }
+    }
+    function remember(price) {
+      if (!(price > 1000)) return;
+      var d = new Date();
+      var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+      var h = readLocal();
+      if (h[key] === price) return;
+      h[key] = price;
+      var keys = Object.keys(h).sort();
+      while (keys.length > 120) delete h[keys.shift()];
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(h)); } catch (e) {}
+    }
+    function localPoints(n) {
+      var h = readLocal();
+      return Object.keys(h).sort().slice(-n).map(function (k) { return { date: k, close: h[k] }; });
+    }
+
+    var jFmt;
+    try { jFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { month: 'long', day: 'numeric' }); } catch (e) { jFmt = null; }
+    function dayLabel(p) {
+      if (jFmt) { try { return jFmt.format(new Date(p.date + 'T12:00:00Z')); } catch (e) {} }
+      return p.jdate || p.date;
+    }
+
+    function load(n) {
+      if (cache[n] || loading[n] || failed[n]) return;
+      loading[n] = true;
+      render();
+      fetch('api/history?days=' + n, { headers: { accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function (d) {
+          if (!d || !d.ok || !Array.isArray(d.points) || d.points.length < 2) throw new Error('empty');
+          cache[n] = { points: d.points, source: d.source || 'tgju.org' };
+        })
+        .catch(function () { failed[n] = true; })
+        .then(function () { loading[n] = false; render(); });
+    }
+
+    function svgEl(name, attrs) {
+      var e = document.createElementNS('http://www.w3.org/2000/svg', name);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    function draw(points, note) {
+      var W = 320, H = 150, PAD = 10;
+      var min = Infinity, max = -Infinity;
+      points.forEach(function (p) { if (p.close < min) min = p.close; if (p.close > max) max = p.close; });
+      var span = max - min || 1;
+      /* محور زمان مثل نمودارهای بازار از چپ (قدیمی) به راست (جدید) است */
+      function x(i) { return points.length === 1 ? W / 2 : 4 + i * (W - 8) / (points.length - 1); }
+      function y(v) { return PAD + (H - 2 * PAD) * (1 - (v - min) / span); }
+
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', role: 'img',
+        'aria-label': t('chart.aria', { n: A.money.format(points.length) }) });
+      var defs = svgEl('defs', {});
+      var grad = svgEl('linearGradient', { id: 'cFill', x1: '0', y1: '0', x2: '0', y2: '1' });
+      grad.appendChild(svgEl('stop', { offset: '0', 'stop-color': '#e6c684', 'stop-opacity': '.28' }));
+      grad.appendChild(svgEl('stop', { offset: '1', 'stop-color': '#e6c684', 'stop-opacity': '0' }));
+      defs.appendChild(grad);
+      svg.appendChild(defs);
+      [0.25, 0.5, 0.75].forEach(function (f) { svg.appendChild(svgEl('line', { x1: 0, x2: W, y1: PAD + (H - 2 * PAD) * f, y2: PAD + (H - 2 * PAD) * f, class: 'c-grid' })); });
+      var d = points.map(function (p, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.close).toFixed(1); }).join(' ');
+      svg.appendChild(svgEl('path', { d: d + ' L' + x(points.length - 1).toFixed(1) + ' ' + H + ' L' + x(0).toFixed(1) + ' ' + H + ' Z', fill: 'url(#cFill)' }));
+      svg.appendChild(svgEl('path', { d: d, class: 'c-line' }));
+      var cursor = svgEl('line', { x1: 0, x2: 0, y1: 0, y2: H, class: 'c-cursor', visibility: 'hidden' });
+      svg.appendChild(cursor);
+      var last = points.length - 1;
+      var dot = svgEl('circle', { cx: x(last), cy: y(points[last].close), r: 3.5, class: 'c-dot' });
+      svg.appendChild(dot);
+
+      var tip = document.createElement('div');
+      tip.className = 'chart-tip';
+      function showTip(i) {
+        var p = points[i];
+        tip.innerHTML = '<span>' + esc(dayLabel(p)) + '</span><b>' + esc(T(p.close)) + '</b>';
+        dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p.close));
+        cursor.setAttribute('x1', x(i)); cursor.setAttribute('x2', x(i));
+        cursor.setAttribute('visibility', i === last ? 'hidden' : 'visible');
+      }
+      function onMove(e) {
+        var r = svg.getBoundingClientRect();
+        var px = ((e.clientX - r.left) / r.width) * W;
+        var i = Math.round((px - 4) / ((W - 8) / Math.max(1, points.length - 1)));
+        showTip(Math.max(0, Math.min(last, i)));
+      }
+      svg.addEventListener('pointermove', onMove);
+      svg.addEventListener('pointerdown', onMove);
+      svg.addEventListener('pointerleave', function () { showTip(last); });
+      showTip(last);
+
+      var axis = document.createElement('div');
+      axis.className = 'chart-axis';
+      axis.innerHTML = '<span>' + esc(dayLabel(points[last])) + '</span><span>' + esc(dayLabel(points[0])) + '</span>';
+
+      box.innerHTML = '';
+      box.appendChild(tip); box.appendChild(svg); box.appendChild(axis);
+
+      var first = points[0].close, now = points[last].close, ch = now - first;
+      var pctCh = first ? ch / first * 100 : 0;
+      var cls = ch > 0 ? 'gain' : ch < 0 ? 'loss' : '';
+      setOut(out,
+        '<div class="row"><span>' + esc(t('chart.change', { n: A.money.format(points.length) })) + '</span><b class="' + cls + '">' +
+          esc(ch === 0 ? t('chart.flat') : t(ch > 0 ? 'chart.up' : 'chart.down', { p: A.pctFmt.format(Math.abs(pctCh)) })) + '</b></div>' +
+        '<div class="row"><span>' + esc(t('chart.high')) + '</span><b>' + esc(T(max)) + '</b></div>' +
+        '<div class="row"><span>' + esc(t('chart.low')) + '</span><b>' + esc(T(min)) + '</b></div>' +
+        '<div class="row"><span>' + esc(note) + '</span><span></span></div>');
+    }
+
+    function message(text) {
+      box.innerHTML = '<div class="chart-msg">' + esc(text) + '</div>';
+      setOut(out, '');
+    }
+
+    function render() {
+      if (!tool.open) return;
+      var c = cache[days];
+      if (c) return draw(c.points, t('chart.source', { src: c.source }));
+      if (loading[days]) return message(t('chart.loading'));
+      if (failed[days]) {
+        var lp = localPoints(days);
+        if (lp.length >= 2) return draw(lp, t('chart.local'));
+        return message(t('chart.fail'));
+      }
+      load(days);
+    }
+
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-days]');
+      if (!b) return;
+      days = Number(b.getAttribute('data-days'));
+      Array.prototype.forEach.call(seg.querySelectorAll('[data-days]'), function (x) {
+        x.classList.toggle('is-active', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      A.repaint();
+      render();
+    });
+    tool.addEventListener('toggle', function () { A.repaint(); render(); });
+    A.onPaint(function () { var l = A.live(); if (l.status === 'ok') remember(l.price); });
+  })();
+
   /* ── محاسبه‌ی برعکس از فاکتور ── */
   (function () {
     var input = $id('invoice'), out = $id('reverseOut');

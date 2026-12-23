@@ -610,6 +610,7 @@
         price: S.mode === 'online' ? net.price : S.manual };
     },
     repaint: function () { paint(); },
+    live: function () { return { price: net.price, status: net.status, source: net.source }; },
     setWeight: function (v) { S.weight = v; el.weight.value = v; paint(); },
     onPaint: function (fn) { paintHooks.push(fn); fn(); }
   };
